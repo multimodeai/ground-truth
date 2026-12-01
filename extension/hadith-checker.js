@@ -60,7 +60,7 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
   let COLLECTIONS = null;
   let VARIANT_TO_COLLECTION = {};
   let COLLECTION_BY_ID = {};
-  let volumeRe, bookHadithRe, keywordNumberRe, bareNumberRe, narratorRe;
+  let volumeRe, bookHadithRe, keywordNumberRe, bareNumberRe, bareNameRe, narratorRe;
 
   const SUNNAH_SOURCE = 'Sunnah.com';
   const SUNNAH_BASE = 'https://sunnah.com/';
@@ -74,18 +74,23 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
   function init() {
     if (COLLECTIONS) return;
     COLLECTIONS = window.HADITH_COLLECTIONS;
-    const flat = [];
+    const flat = [], bare = [];
     COLLECTIONS.forEach(c => {
       COLLECTION_BY_ID[c.id] = c;
       c.variants.forEach(v => {
         VARIANT_TO_COLLECTION[v.toLowerCase()] = c;
         flat.push(v);
+        // "Muslim" and "Bukhari" without "Sahih" are also ordinary words
+        // ("every Muslim", "Imam al-Bukhari"); see bareNameRe below.
+        if ((c.id === 'muslim' || c.id === 'bukhari') && !/^sahih\b/i.test(v)) bare.push(v);
       });
     });
     // Longest-first: see the comment on `variants` in hadith-data.js for why
     // this ordering is load-bearing rather than cosmetic.
-    flat.sort((a, b) => b.length - a.length);
-    const alt = flat.map(esc).join('|');
+    const longestFirst = list => list.slice().sort((a, b) => b.length - a.length).map(esc).join('|');
+    const alt = longestFirst(flat);
+    const fullAlt = longestFirst(flat.filter(v => !bare.includes(v)));
+    const bareAlt = longestFirst(bare);
 
     // Four numbering styles, most specific/longest first (claimed spans
     // stop a later, shorter pattern from re-matching part of an earlier
@@ -133,11 +138,25 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
     //                        answers usually write the en dash) - the
     //                        dash-joined second number means this is a date
     //                        span, not a hadith number.
+    //   - "(?!\\s*\\/\\s*\\d)" a Hijri/Gregorian year pair, e.g. "Imam
+    //                        al-Bukhari (194/810 - 256/870)".
+    //   - "(?!\\.\\d)"       a decimal ("2.5%") is never a hadith number.
     //   - "(?!\\s*(?:AH|CE|H\\.?)\\b)" a single Hijri/Gregorian year suffix
     //                        directly after the number, e.g. "Bukhari (194
     //                        AH)" - same trap without the dash.
+    const NUMBER_GUARDS = '(?!\\s*:)(?!\\s*[-\\u2013\\u2014]\\s*\\d)(?!\\s*\\/\\s*\\d)(?!\\.\\d)(?!\\s*(?:AH|CE|H\\.?)\\b)';
     bareNumberRe = new RegExp(
-      '(' + alt + ')\\b[\\s,(\\[]*(\\d{1,5})([a-z])?\\b(?!\\s*:)(?!\\s*[-\\u2013\\u2014]\\s*\\d)(?!\\s*(?:AH|CE|H\\.?)\\b)',
+      '(' + fullAlt + ')\\b[\\s,(\\[]*(\\d{1,5})([a-z])?\\b' + NUMBER_GUARDS,
+      'gi'
+    );
+    // A bare "Muslim" or "Bukhari" (no "Sahih") is also an ordinary word, so
+    // it counts as a citation only with the number after a single space or
+    // a bracket ("Muslim 2564a", "(Muslim 5)", "Bukhari (1)"), never after a
+    // comma or a line break ("every adult Muslim, 5 times", "Duties of a
+    // Muslim\n1. Prayer"), and not after a word that makes it a person
+    // ("every Muslim 5 times a day").
+    bareNameRe = new RegExp(
+      '(?<!\\b(?:a|an|every|each|any|no|one|adult|fellow|devout|good|true|practising|practicing)\\s+)(' + bareAlt + ')\\b(?: |\\s?[(\\[]\\s*)(\\d{1,5})([a-z])?\\b' + NUMBER_GUARDS,
       'gi'
     );
 
@@ -255,9 +274,11 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
       tryAdd(mm, VARIANT_TO_COLLECTION[mm[1].toLowerCase()], parseInt(mm[2], 10), undefined, mm[3]);
     }
 
-    bareNumberRe.lastIndex = 0;
-    while ((mm = bareNumberRe.exec(text))) {
-      tryAdd(mm, VARIANT_TO_COLLECTION[mm[1].toLowerCase()], parseInt(mm[2], 10), undefined, mm[3]);
+    for (const re of [bareNumberRe, bareNameRe]) {
+      re.lastIndex = 0;
+      while ((mm = re.exec(text))) {
+        tryAdd(mm, VARIANT_TO_COLLECTION[mm[1].toLowerCase()], parseInt(mm[2], 10), undefined, mm[3]);
+      }
     }
 
     found.sort((a, b) => a.start - b.start);
@@ -435,9 +456,8 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
     return normalizeWords(s).filter(w => !ENGLISH_STOPWORDS.has(w) && !HADITH_BOILERPLATE_WORDS.has(w));
   }
 
-  // Looks for quoted phrases (straight or curly double quotes, or
-  // guillemets) within QUOTE_SPAN characters of a citation: the nearest one
-  // before it and the nearest one after it, nearest first.
+  // Finds every quoted phrase (straight or curly double quotes, or
+  // guillemets) in the text.
   //
   // Quotes are paired by scanning from the START of the text, never from a
   // window cut out around the citation: a window that begins inside one
@@ -447,67 +467,104 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
   // is cached for the last text, since every citation in it asks again.
   const QUOTE_RE = /[“"«]([^”"«»“]{15,400})[”"»]/g;
   const QUOTE_SPAN = 250;
-  let quoteCache = { text: null, quotes: [], near: new Map() };
+  let quoteCache = { text: null, quotes: [], byCitation: null };
   function quotesIn(text) {
     if (quoteCache.text === text) return quoteCache.quotes;
     const quotes = [];
     let m;
     QUOTE_RE.lastIndex = 0;
     while ((m = QUOTE_RE.exec(text))) quotes.push({ start: m.index, end: m.index + m[0].length, text: m[1].trim() });
-    quoteCache = { text, quotes, near: new Map() };
+    quoteCache = { text, quotes, byCitation: null };
     return quotes;
   }
 
-  function quotesNear(text, citation) {
+  // Where sentences end: a line break, or . ! ? (also as the last character
+  // inside a quote) followed by a space and a capital letter or an opening
+  // quote. Other punctuation inside a quote does not end a sentence.
+  const SENTENCE_END_RE = /\n|[.!?]["”»]?(?=\s+["“«A-Z\u0600-\u06FF])/g;
+  function sentenceEnds(text, quotes) {
+    const ends = [];
+    let m;
+    SENTENCE_END_RE.lastIndex = 0;
+    while ((m = SENTENCE_END_RE.exec(text))) {
+      const at = m.index;
+      if (!quotes.some(q => at > q.start && at < q.end - 2)) ends.push(at + m[0].length);
+    }
+    return ends;
+  }
+
+  // Which citation a quote belongs to is decided by position only, never by
+  // whether its words match a hadith (that would always pick the reading
+  // most favourable to the text being checked):
+  //   1. "Q" (Citation): a quote followed by a bracketed citation belongs to
+  //      every citation in the brackets ("Q" (Bukhari 1; Muslim 1907)).
+  //   2. Citation ... says: "Q": a quote introduced by a speech verb belongs
+  //      to every citation between it and the previous quote (or the start
+  //      of the sentence), so "A and B both report: "Q"" is both.
+  //   3. Otherwise the nearest citation in the same sentence, within
+  //      QUOTE_SPAN characters. With one on each side, the position does not
+  //      say which is meant: the quote goes to both, marked unclear.
+  // A citation that is a quote's bracketed attribution (rule 1) is not given
+  // another quote by rule 3. Each citation keeps the nearest quote it is
+  // given. Returns citation start -> { text, dist, others }, where `others`
+  // lists the other citation an unclear quote may belong to.
+  const SPEECH_RE = /\b(?:says?|said|reports?|reported|adds?|added|narrates?|narrated|states?|stated|records?|recorded|relates?|related|mentions?|mentioned|reads?)\s*[:,]?\s*$/i;
+  function assignQuotes(text) {
+    const citations = findHadithCitations(text);
     const quotes = quotesIn(text);
-    const key = citation.start + ':' + citation.end;
-    if (quoteCache.near.has(key)) return quoteCache.near.get(key);
-    let before = null, after = null;
-    for (const q of quotes) {
-      if (q.start < citation.end && q.end > citation.start) continue; // the citation itself sits inside this span
-      if (q.end <= citation.start) {
-        const dist = citation.start - q.end;
-        if (dist <= QUOTE_SPAN && (!before || dist < before.dist)) before = { ...q, dist };
-      } else {
-        const dist = q.start - citation.end;
-        if (dist <= QUOTE_SPAN && (!after || dist < after.dist)) after = { ...q, dist };
+    const ends = sentenceEnds(text, quotes);
+    const sentenceStart = p => ends.reduce((s, e) => (e <= p ? e : s), 0);
+    const sentenceEnd = p => { const e = ends.find(x => x >= p); return e === undefined ? text.length : e; };
+    const owners = quotes.map(() => null);
+    const attributed = new Set();
+    const introFrom = quotes.map(q => q.end);
+
+    quotes.forEach((q, i) => {
+      const m = /^\s*[.,;:]?\s*([(\[])/.exec(text.slice(q.end, q.end + 20));
+      if (!m) return;
+      const open = q.end + m[0].length - 1;
+      const close = text.indexOf(m[1] === '(' ? ')' : ']', open);
+      if (close === -1 || close - open > 200) return;
+      const inside = citations.filter(c => c.start > open && c.start < close);
+      if (!inside.length) return;
+      owners[i] = { list: inside, unclear: false };
+      inside.forEach(c => attributed.add(c.start));
+      introFrom[i] = close + 1;
+    });
+
+    quotes.forEach((q, i) => {
+      if (owners[i]) return;
+      const from = sentenceStart(q.start);
+      const segStart = Math.max(from, i ? introFrom[i - 1] : 0);
+      if (SPEECH_RE.test(text.slice(segStart, q.start))) {
+        const intro = citations.filter(c => c.start >= segStart && c.end <= q.start);
+        if (intro.length) { owners[i] = { list: intro, unclear: false }; return; }
       }
-    }
-    const near = [before, after].filter(Boolean).sort((a, b) => a.dist - b.dist);
-    quoteCache.near.set(key, near);
-    return near;
+      const to = sentenceEnd(q.end);
+      const free = citations.filter(c => !attributed.has(c.start) && c.start >= from && c.end <= to);
+      const before = free.filter(c => c.end <= q.start && q.start - c.end <= QUOTE_SPAN).pop();
+      const after = free.find(c => c.start >= q.end && c.start - q.end <= QUOTE_SPAN);
+      const list = [before, after].filter(Boolean);
+      if (list.length) owners[i] = { list, unclear: list.length === 2 };
+    });
+
+    const byCitation = new Map();
+    quotes.forEach((q, i) => {
+      if (!owners[i]) return;
+      for (const c of owners[i].list) {
+        const dist = q.end <= c.start ? c.start - q.end : q.start - c.end;
+        const held = byCitation.get(c.start);
+        if (held && held.dist <= dist) continue;
+        byCitation.set(c.start, { text: q.text, dist, others: owners[i].unclear ? owners[i].list.filter(o => o !== c) : [] });
+      }
+    });
+    return byCitation;
   }
 
-  // A quote between two citations can belong to either ("Q1" (Bukhari 1).
-  // In Muslim 2 he said: "Q2"), and distance alone guesses wrong when the
-  // citation comes first. So a quote belongs to the citation whose hadith it
-  // fits better (QUOTE_FIT), and to the nearer one on a tie. Words that are
-  // not in a citation's hadith fit it no better than a citation whose hadith
-  // is not known (not found, not checked), so they never pull a quote away
-  // from a nearer citation.
-  const QUOTE_FIT = { matches: 4, worded_differently: 3, arabic_differs: 2, too_short: 1, no_source_text: 1, not_in_hadith: -1 };
-
-  function recordFor(c, lookup) {
-    if (!lookup || lookup.status !== 'ok') return null;
-    for (const ref of referenceCandidates(c)) if (lookup.records.has(ref)) return lookup.records.get(ref);
-    return null;
-  }
-
-  function quoteFit(q, c, lookup) {
-    const rec = recordFor(c, lookup);
-    return rec ? QUOTE_FIT[compareQuote(q.text, rec, '').verdict] : -1;
-  }
-
-  function ownsQuote(q, c, text, citations, lookup) {
-    const mine = quoteFit(q, c, lookup);
-    for (const o of citations) {
-      if (o.start === c.start) continue;
-      const theirs = quotesNear(text, o).find(x => x.start === q.start);
-      if (!theirs) continue;
-      const other = quoteFit(q, o, lookup);
-      if (other > mine || (other === mine && theirs.dist < q.dist)) return false;
-    }
-    return true;
+  function quoteFor(text, c) {
+    quotesIn(text);
+    if (!quoteCache.byCitation) quoteCache.byCitation = assignQuotes(text);
+    return quoteCache.byCitation.get(c.start) || null;
   }
 
   // ---------------------------------------------------------------------
@@ -741,10 +798,8 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
   //   { status: 'off', reason }           the user switched online checks off
   // A ref that is in neither `records` nor `missing` (for example a batch
   // that failed while others succeeded) counts as unavailable.
-  // `citations` is every citation found in `text`, so a quote that belongs to
-  // a neighbour is recognised (see ownsQuote). The nearest quote the
-  // citation owns is the one compared.
-  function buildHadithResult(c, text, lookup, citations) {
+  // The quote compared is the one assignQuotes ties to this citation.
+  function buildHadithResult(c, text, lookup) {
     const label = c.collectionTitle + ' ' + c.number + (c.subLetter || '');
     const result = {
       ...c,
@@ -754,7 +809,7 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
       grades: [],
       verdict: 'unknown',
     };
-    const quote = quotesNear(text, c).find(q => ownsQuote(q, c, text, citations || [c], lookup));
+    const quote = quoteFor(text, c);
     if (quote) result.quotedPhrase = quote.text;
 
     if (c.numbering === 'usc-msa') {
@@ -817,7 +872,13 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
     if (quote) {
       result.quote = { text: quote.text, ...compareQuote(quote.text, rec, foundLabel) };
       const v = result.quote.verdict;
-      if (v === 'not_in_hadith' || v === 'arabic_differs') result.verdict = 'problem';
+      if (quote.others.length) {
+        result.quote.unclear = true;
+        result.quote.detail = 'It is unclear whether this quote belongs to ' + label + ' or to ' +
+          quote.others.map(o => o.collectionTitle + ' ' + o.number + (o.subLetter || '')).join(' or ') +
+          ', so it is checked against each. ' + result.quote.detail;
+        result.verdict = 'unknown';
+      } else if (v === 'not_in_hadith' || v === 'arabic_differs') result.verdict = 'problem';
       else if (v === 'worded_differently') result.verdict = 'unknown';
     }
     return result;
@@ -865,7 +926,7 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
     else if (opts.offReason) lookup = { status: 'off', reason: opts.offReason };
     else lookup = { status: 'unavailable', reason: 'no reference lookup is configured.' };
 
-    const results = citations.map(c => buildHadithResult(c, text, lookup, citations));
+    const results = citations.map(c => buildHadithResult(c, text, lookup));
     if (opts.hadeethEnc) {
       for (const r of results) {
         if (!r.quotedPhrase) continue;
@@ -886,7 +947,8 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
     if (ref.status === 'not_found') label = 'NOT FOUND ON SUNNAH.COM';
     else if (ref.status === 'found') {
       const v = r.quote && r.quote.verdict;
-      label = v === 'matches' ? (r.quote.language === 'ar' ? 'ARABIC MATCHES' : 'WORDING MATCHES')
+      label = r.quote && r.quote.unclear ? 'UNCLEAR WHICH CITATION IS QUOTED'
+        : v === 'matches' ? (r.quote.language === 'ar' ? 'ARABIC MATCHES' : 'WORDING MATCHES')
         : v === 'worded_differently' ? 'WORDED DIFFERENTLY'
         : v === 'not_in_hadith' ? 'WORDS NOT IN THIS HADITH'
         : v === 'arabic_differs' ? 'ARABIC DIFFERS'

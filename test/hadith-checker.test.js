@@ -256,6 +256,28 @@ check('a year range written with an en dash or an em dash is not mistaken for a 
   }
 });
 
+check('ordinary prose with the word "Muslim" or "Bukhari" and a number is not a citation', () => {
+  // Found in review: each of these was read as a citation and badged on AI
+  // chat pages.
+  for (const text of [
+    'Salah is performed by every Muslim 5 times a day.',
+    'Prayer is obligatory on every adult Muslim, 5 times daily.',
+    'Zakat obliges every Muslim 2.5% of savings.',
+    'Duties of a Muslim\n1. Prayer',
+    'Imam al-Bukhari (194/810 - 256/870) compiled his collection.',
+  ]) {
+    assertEqual(C.findHadithCitations(text).length, 0, JSON.stringify(text) + ' is not a hadith citation');
+  }
+});
+
+check('real citations with a full or bare collection name are still found', () => {
+  const ids = t => C.findHadithCitations(t).map(c => c.collectionId + ':' + c.number + (c.subLetter || '')).join(',');
+  assertEqual(ids('See Sahih Muslim 5027.'), 'muslim:5027');
+  assertEqual(ids('This is reported (Muslim 2564a).'), 'muslim:2564a');
+  assertEqual(ids('Bukhari 1'), 'bukhari:1');
+  assertEqual(ids('Reported by Bukhari 6018 and Muslim 47.'), 'bukhari:6018,muslim:47');
+});
+
 check('a single Hijri/Gregorian year suffix directly after the number is not mistaken for a hadith number: "Bukhari (194 AH)"', () => {
   const r = C.findHadithCitations('Imam Bukhari (194 AH) was born in Bukhara.');
   assertEqual(r.length, 0, '(194 AH) is a birth year, not a hadith citation');
@@ -603,7 +625,7 @@ check('regression: a quote is never paired across two quotations (window startin
   assertEqual(r[0].quote.verdict, 'not_in_hadith');
 });
 
-check('the nearest quote wins when two citations each have their own quote', async () => {
+check('position: each quote followed by a bracketed citation belongs to that citation', async () => {
   const text = 'He said "Cleanliness is half of faith." (Sahih Muslim 223). He also said "Search for the Night of Qadr in the odd nights." (Sahih al-Bukhari 2017)';
   const r = await C.checkHadithText(text, { lookup: recordedLookup() });
   if (!/Cleanliness/.test(r[0].quotedPhrase)) throw new Error('Muslim 223 got: ' + r[0].quotedPhrase);
@@ -611,37 +633,62 @@ check('the nearest quote wins when two citations each have their own quote', asy
   assertEqual(r[0].quote.verdict, 'matches');
 });
 
-check('regression: a citation followed by its own quote is not judged by the previous citation\'s quote', async () => {
-  // Found in review: each citation took whichever quote was nearest, so
-  // "Sahih Muslim 809a", sitting right after Bukhari 2017's quote, was
-  // compared with that quote and flagged "WORDS NOT IN THIS HADITH". The
-  // quoted words are Sunnah.com's own for each hadith (SAMPLES S2 and S3).
-  const q2017 = '"Search for the Night of Qadr in the odd nights of the last ten days of Ramadan."';
-  const q809 = '"If anyone learns by heart the first ten verses of the Surah al-Kahf, he will be protected from the Dajjal."';
+// Which citation a quote belongs to is decided by position only, never by
+// whether its words match. The quoted words are Sunnah.com's own English for
+// Bukhari 2017 (sample S2), Muslim 809a (S3) and Muslim 223 (S8's words);
+// Sunnah.com's English for Bukhari 1 contains none of Muslim 223's words.
+const Q_M223 = '"Cleanliness is half of faith, and praise fills the scale."';
+const Q_2017 = '"Search for the Night of Qadr in the odd nights of the last ten days of Ramadan."';
+const Q_809 = '"If anyone learns by heart the first ten verses of the Surah al-Kahf, he will be protected from the Dajjal."';
+
+check('position: "Citation says: "Q"" belongs to that citation, matching or not (review case a)', async () => {
+  // Before: the first quote fits neither hadith, so best-match ownership gave
+  // it to Muslim 809a on distance; Bukhari 1 got a ✓ it had not earned and
+  // Muslim 809a a ! for words that were not its own.
+  const r = await C.checkHadithText('Sahih al-Bukhari 1 says: ' + Q_M223 + ' Sahih Muslim 809a says: ' + Q_809, { lookup: recordedLookup() });
+  assertEqual(r.length, 2);
+  assertEqual(r[0].quote && r[0].quote.verdict, 'not_in_hadith', 'Bukhari 1 is judged by its own quote');
+  assertEqual(r[0].verdict, 'problem');
+  assertEqual(r[1].quote && r[1].quote.verdict, 'matches', 'Muslim 809a is judged by its own quote');
+  assertEqual(r[1].verdict, 'ok');
+});
+
+check('position: swapped quotes are both flagged, never rescued by the neighbour\'s words (review case b)', async () => {
+  // Before: Bukhari 1's quote (Muslim 223's words) was given to Muslim 223,
+  // which "matched", and both citations showed ✓.
+  const r = await C.checkHadithText('Sahih al-Bukhari 1 says: ' + Q_M223 + ' Sahih Muslim 223 adds: ' + Q_2017, { lookup: recordedLookup() });
+  assertEqual(r[0].quote && r[0].quote.verdict, 'not_in_hadith', 'Bukhari 1');
+  assertEqual(r[0].verdict, 'problem');
+  assertEqual(r[1].quote && r[1].quote.verdict, 'not_in_hadith', 'Muslim 223');
+  assertEqual(r[1].verdict, 'problem');
+});
+
+check('position: a joint citation "A and B both report: "Q"" checks the quote against each (review case c)', async () => {
+  const r = await C.checkHadithText('Sahih al-Bukhari 1 and Sahih Muslim 9999 both report: ' + Q_M223, { lookup: recordedLookup() });
+  assertEqual(r.length, 2);
+  assertEqual(r[0].quote && r[0].quote.verdict, 'not_in_hadith', 'Bukhari 1');
+  assertEqual(r[0].verdict, 'problem');
+  assertEqual(r[1].reference.status, 'not_found', 'Muslim 9999');
+  if (!/Cleanliness/.test(r[1].quotedPhrase || '')) throw new Error('Muslim 9999 should carry the quote too, got: ' + r[1].quotedPhrase);
+});
+
+check('position: a quote after "In Citation, the Prophet said:" or on its own line after "Citation -" belongs to that citation', async () => {
   for (const text of [
-    'In Sahih al-Bukhari 2017, the Prophet said: ' + q2017 + 'In Sahih Muslim 809a, the Prophet said: ' + q809,
-    'Sahih al-Bukhari 2017 - ' + q2017 + '\nSahih Muslim 809a - ' + q809,
+    'In Sahih al-Bukhari 2017, the Prophet said: ' + Q_2017 + 'In Sahih Muslim 809a, the Prophet said: ' + Q_809,
+    'Sahih al-Bukhari 2017 - ' + Q_2017 + '\nSahih Muslim 809a - ' + Q_809,
   ]) {
     const r = await C.checkHadithText(text, { lookup: recordedLookup() });
     assertEqual(r.length, 2);
-    assertEqual(r[0].quote.verdict, 'matches', 'Bukhari 2017');
-    assertEqual(r[1].quote.verdict, 'matches', 'Muslim 809a compared with: ' + r[1].quotedPhrase);
-    assertEqual(r[1].verdict, 'ok');
-    if (!/first ten verses/.test(r[1].quotedPhrase)) throw new Error('Muslim 809a got: ' + r[1].quotedPhrase);
+    assertEqual(r[0].quote && r[0].quote.verdict, 'matches', 'Bukhari 2017');
+    assertEqual(r[1].quote && r[1].quote.verdict, 'matches', 'Muslim 809a compared with: ' + r[1].quotedPhrase);
   }
 });
 
-check('regression: a quote that follows a made-up or uncheckable citation is not held against an earlier correct one', async () => {
-  // Found in review: Bukhari 1 took the quote that follows "Sahih Muslim 9999
-  // says:" (a number Sunnah.com does not have) and was flagged "WORDS NOT IN
-  // THIS HADITH". The quote is Muslim 223's words; Sunnah.com's English for
-  // Bukhari 1 contains none of them.
-  const quote = '"Cleanliness is half of faith, and praise fills the scale."';
+check('position: a quote introduced in a later sentence belongs to the citation there, not to an earlier correct one', async () => {
   for (const [neighbour, status] of [['Sahih Muslim 9999', 'not_found'], ['Sunan Abu Dawud, Book 3, Hadith 45', 'not_checkable']]) {
-    const text = 'Sahih al-Bukhari 1 teaches that deeds are judged by intentions. ' + neighbour + ' says: ' + quote;
+    const text = 'Sahih al-Bukhari 1 teaches that deeds are judged by intentions. ' + neighbour + ' says: ' + Q_M223;
     const r = await C.checkHadithText(text, { lookup: recordedLookup() });
     assertEqual(r.length, 2, neighbour);
-    assertEqual(r[0].reference.status, 'found');
     assertEqual(r[0].quote, null, 'Bukhari 1 must not be judged by ' + neighbour + '\'s quote');
     assertEqual(r[0].verdict, 'ok');
     assertEqual(r[1].reference.status, status);
@@ -649,14 +696,19 @@ check('regression: a quote that follows a made-up or uncheckable citation is not
   }
 });
 
-check('a quote still counts against its citation when no nearby quote fits it better', async () => {
-  // Words from other hadiths on both sides of Bukhari 2017 (Muslim 223's and
-  // Bukhari 1's): neither is in Bukhari 2017, so the nearest one is reported.
-  const text = 'He said "Cleanliness is half of faith, and praise fills the scale." (Sahih al-Bukhari 2017) Later he said "Actions are but by intentions, and every man shall have what he intended."';
+check('a quote with a citation on each side and nothing else tying it is checked against both and marked unclear, never silently given to one', async () => {
+  const text = 'As Sahih al-Bukhari 1 shows, the Prophet taught ' + Q_M223 + ' which Sahih Muslim 223 also has.';
   const r = await C.checkHadithText(text, { lookup: recordedLookup() });
-  assertEqual(r[0].quote.verdict, 'not_in_hadith');
-  assertEqual(r[0].verdict, 'problem');
-  if (!/Cleanliness/.test(r[0].quotedPhrase)) throw new Error('expected the nearest quote, got: ' + r[0].quotedPhrase);
+  assertEqual(r.length, 2);
+  assertEqual(r[0].quote && r[0].quote.verdict, 'not_in_hadith', 'checked against Bukhari 1');
+  assertEqual(r[1].quote && r[1].quote.verdict, 'matches', 'checked against Muslim 223');
+  for (const [x, other] of [[r[0], 'Sahih Muslim 223'], [r[1], 'Sahih al-Bukhari 1']]) {
+    assertEqual(x.verdict, 'unknown');
+    const d = C.describeHadithResult(x);
+    assertEqual(d.badge, '?');
+    assertEqual(d.label, 'UNCLEAR WHICH CITATION IS QUOTED');
+    if (!d.lines.some(l => /unclear whether this quote belongs to/.test(l) && l.includes(other))) throw new Error('no note naming ' + other + ': ' + d.lines.join(' | '));
+  }
 });
 
 // ---------------------------------------------------------------------------

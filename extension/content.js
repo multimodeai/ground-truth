@@ -233,7 +233,7 @@
       if (state.status === 'ok' && refs.some(r => !hadithAnswers.has(r) && !hadithUnanswered.has(r))) {
         cState = { status: 'unavailable', reason: hadithLookupError || 'the lookup service could not be reached.' };
       }
-      const result = H.buildHadithResult(c, full, cState, citations);
+      const result = H.buildHadithResult(c, full, cState);
       const stateKey = result.reference.status + ':' + result.verdict + ':' + (result.quote ? result.quote.verdict : '');
       const target = findNodeForOffset(map, c.end);
       if (!target) continue;
