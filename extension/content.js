@@ -100,10 +100,21 @@
   }
 
   function walkTextNodes(root) {
+    const badges = [];
+    let full = '';
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
         if (node.nodeType === Node.ELEMENT_NODE) {
-          if (EXCLUDE_TAGS.has(node.tagName) || node.classList?.contains(EXCLUDE_CLASS)) return NodeFilter.FILTER_REJECT;
+          if (EXCLUDE_TAGS.has(node.tagName)) return NodeFilter.FILTER_REJECT;
+          if (node.classList?.contains(EXCLUDE_CLASS)) {
+            // Record the badge's position in the page text before skipping its
+            // own UI text. This remains stable if the host page inserts a
+            // wrapper or another node between the citation and its badge.
+            if (node.classList.contains('ground-truth-inline-badge')) {
+              badges.push({ node, offset: full.length });
+            }
+            return NodeFilter.FILTER_REJECT;
+          }
           return NodeFilter.FILTER_SKIP;
         }
         // Accept ANY non-empty text node, including whitespace-only ones. A
@@ -119,14 +130,13 @@
       }
     });
     const map = [];
-    let full = '';
     let node;
     while ((node = walker.nextNode())) {
       const len = node.nodeValue.length;
       map.push({ node, start: full.length, end: full.length + len });
       full += node.nodeValue;
     }
-    return { map, full };
+    return { map, full, badges };
   }
 
   function findNodeForOffset(map, offset) {
@@ -137,19 +147,21 @@
   }
 
   // Only treat a position as already annotated if a badge for THIS SPECIFIC
-  // citation (same surah, ayah, and text-offset) is already sitting there -
-  // not just any badge. Multiple distinct citations can legitimately resolve
-  // to the same underlying text node's nextSibling slot within one pass
-  // (processed in reverse order), and a coarse "any badge = done" check would
-  // wrongly swallow all but the last one handled.
-  function alreadyBadged(node, key) {
-    const next = node.nextSibling;
-    return !!(next && next.nodeType === Node.ELEMENT_NODE && next.classList.contains('ground-truth-inline-badge') && next.dataset.groundTruthKey === key);
+  // citation (same surah, ayah, and text offset) is already present. Checking
+  // the text position instead of only node.nextSibling matters because host
+  // pages can insert wrappers or other inline nodes around existing content.
+  // Multiple distinct citations remain independent because their page-text
+  // offsets differ, even when they share a text node or have identical refs.
+  function alreadyBadged(badges, offset, citationId) {
+    return badges.some(({ node, offset: badgeOffset }) => {
+      const badgeCitationId = node.dataset.groundTruthCitation || (node.dataset.groundTruthKey || '').split(':').slice(0, 2).join(':');
+      return badgeOffset === offset && badgeCitationId === citationId;
+    });
   }
 
   function annotate() {
     if (!window.QURAN_DATA || !document.body) return;
-    const { map, full } = walkTextNodes(document.body);
+    const { map, full, badges } = walkTextNodes(document.body);
     if (full.length > 200000) return; // guard against pathological pages
     const results = window.GroundTruthChecker.checkText(full);
     // Process from the end of the text backward: splitting a node for one match
@@ -161,33 +173,22 @@
       const r = results[i];
       const target = findNodeForOffset(map, r.end);
       if (!target) continue;
-      // The dedup key is deliberately anchored to target.localOffset (the
-      // citation's end position WITHIN its own text node), not r.end (the
-      // citation's end position in the whole-page reconstructed string).
-      // r.end is a document-wide absolute offset: if ANY content earlier in
-      // the page - in document order, before this citation, e.g. more
-      // streamed tokens landing in an earlier answer block - grows or
-      // shrinks between one annotate() pass and the next, every absolute
-      // offset after that point shifts, including this citation's r.end,
-      // even though this citation's own node was never touched. That drift
-      // used to change the key on every pass, so alreadyBadged() would stop
-      // recognizing a badge it had already inserted moments earlier and
-      // insert a second one right next to it - a real, reproducible
-      // duplicate-badge bug independent of any node replacement.
-      // target.localOffset does not have this problem: it is the offset
-      // within target.node specifically, so it only changes if target.node's
-      // OWN content changes - it is invariant to anything happening earlier
-      // in the document. Within a single pass, distinct citations (or two
-      // genuine repeats of the same citation) sharing one not-yet-split text
-      // node still get distinct localOffset values (that is exactly why the
-      // reverse-order stress test's per-occurrence distinctness keeps
-      // working), so this does not reintroduce the "any badge = done"
-      // problem the surrounding comment above warns about.
-      const key = r.surahId + ':' + r.ayah + ':' + target.localOffset;
-      if (alreadyBadged(target.node, key)) continue;
+      // Keep the debug key anchored to target.localOffset so it remains stable
+      // when unrelated content earlier in the page grows. The actual dedup
+      // check uses r.end, the citation's current offset in the page text, so
+      // it still works when the host page replaces or reshapes the text node.
+      // Distinct citations in one pass retain distinct local offsets in this
+      // key, while the citation id and page-text offset identify the rendered
+      // occurrence for deduplication.
+      const citationId = r.surahId + ':' + r.ayah;
+      const key = citationId + ':' + target.localOffset;
+      if (alreadyBadged(badges, r.end, citationId)) continue;
       try {
         const afterNode = target.node.splitText(target.localOffset);
-        target.node.parentNode.insertBefore(makeBadge(r, key), afterNode);
+        const badge = makeBadge(r, key);
+        badge.dataset.groundTruthCitation = citationId;
+        target.node.parentNode.insertBefore(badge, afterNode);
+        badges.push({ node: badge, offset: r.end });
       } catch (e) { /* node may have been detached by the page's own re-render mid-pass, skip */ }
     }
   }

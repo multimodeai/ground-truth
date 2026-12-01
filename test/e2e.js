@@ -534,6 +534,38 @@ async function main() {
 
       await page.close();
     }
+
+    // -------------------------------------------------------------------
+    // 12. Regression: a host-page hover mutation must not duplicate a badge
+    //     when it inserts a node between the citation text and the badge.
+    // -------------------------------------------------------------------
+    console.log('\n[12] Regression: hover-triggered host DOM mutation does not duplicate badges');
+    {
+      const html = '<!doctype html><html><body><p id="cite">Surah Al-Hadid 57:4 is real.</p></body></html>';
+      const { page } = await newAutoScanPage(browser, html);
+
+      await page.evaluate(() => {
+        const badge = document.querySelector('.ground-truth-inline-badge');
+        badge.addEventListener('mouseenter', () => {
+          // Simulate the kind of inline DOM adjustment Google can make while
+          // its result UI responds to hover. The citation text is unchanged.
+          const hostNode = document.createElement('span');
+          hostNode.className = 'host-hover-wrapper';
+          badge.parentNode.insertBefore(hostNode, badge);
+        });
+      });
+
+      const badge = await page.$('.ground-truth-inline-badge');
+      for (let i = 0; i < 3; i++) {
+        await page.mouse.move(0, 0);
+        await badge.hover();
+        await wait(1100); // let the mutation observer's debounce settle
+      }
+
+      const badges = await getBadges(page, '#cite');
+      ok('repeated hover-triggered mutations leave exactly one badge', badges.length === 1, `got ${badges.length}: ${JSON.stringify(badges)}`);
+      await page.close();
+    }
   } finally {
     await browser.close();
   }

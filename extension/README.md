@@ -41,4 +41,4 @@ The scan walks the whole page's visible text, not a specific chat bubble. This i
 ## Known rough edges (be honest about these)
 
 - Citation extraction is a heuristic (regex-based), not exhaustive. It handles several real-world phrasings (name+colon, parenthetical, "verse N", bare "N:N" near a keyword, ranges) but will miss unusual ones.
-- Not yet published on the Chrome Web Store - load unpacked only, for now.
+- Live on the Chrome Web Store: [chromewebstore.google.com/detail/ground-truth/dfbjdoiolknmobgaklkhcnbimipdjlof](https://chromewebstore.google.com/detail/ground-truth/dfbjdoiolknmobgaklkhcnbimipdjlof). Loading unpacked (below) still works if you'd rather run from source.

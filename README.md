@@ -4,11 +4,11 @@ Checks whether an AI actually got your Quran or hadith citation right: does the 
 
 ![Ground Truth graphical abstract: an AI response is checked against Tanzil (Quran) and HadeethEnc (hadith wording), producing an inline verdict](docs/graphical-abstract.png)
 
-**Status:** early working prototype (check `extension/manifest.json` for the current version - status notes here go stale fast, the manifest doesn't). Submitted to the Chrome Web Store, currently in developer-account verification - load unpacked for now, see Usage below.
+**Status:** early working prototype (check `extension/manifest.json` for the current version - status notes here go stale fast, the manifest doesn't). Live on the Chrome Web Store - see Usage below.
 
 ## Usage
 
-**Browser extension - not on the Chrome Web Store yet.** It's submitted and currently in developer-account verification, not a placeholder "coming soon" - this section gets a real store link the moment it clears. Until then, load it unpacked (takes under a minute, no build step): clone this repo, go to `chrome://extensions`, toggle Developer mode on, click "Load unpacked," select this repo's `extension/` folder. Full instructions and the current file list are in `extension/README.md`.
+**Browser extension - live on the Chrome Web Store:** [chromewebstore.google.com/detail/ground-truth/dfbjdoiolknmobgaklkhcnbimipdjlof](https://chromewebstore.google.com/detail/ground-truth/dfbjdoiolknmobgaklkhcnbimipdjlof). Prefer to run from source instead? Load it unpacked (takes under a minute, no build step): clone this repo, go to `chrome://extensions`, toggle Developer mode on, click "Load unpacked," select this repo's `extension/` folder. Full instructions and the current file list are in `extension/README.md`.
 
 **MCP server - already live on npm today**, no waiting: `npx -y @hududed/ground-truth-mcp`, or add it to Claude Desktop/Claude Code per `mcp-server/README.md`. This is the fastest way to try the citation checks right now, extension or not.
 
