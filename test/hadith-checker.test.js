@@ -631,6 +631,24 @@ check('regression: a citation followed by its own quote is not judged by the pre
   }
 });
 
+check('regression: a quote that follows a made-up or uncheckable citation is not held against an earlier correct one', async () => {
+  // Found in review: Bukhari 1 took the quote that follows "Sahih Muslim 9999
+  // says:" (a number Sunnah.com does not have) and was flagged "WORDS NOT IN
+  // THIS HADITH". The quote is Muslim 223's words; Sunnah.com's English for
+  // Bukhari 1 contains none of them.
+  const quote = '"Cleanliness is half of faith, and praise fills the scale."';
+  for (const [neighbour, status] of [['Sahih Muslim 9999', 'not_found'], ['Sunan Abu Dawud, Book 3, Hadith 45', 'not_checkable']]) {
+    const text = 'Sahih al-Bukhari 1 teaches that deeds are judged by intentions. ' + neighbour + ' says: ' + quote;
+    const r = await C.checkHadithText(text, { lookup: recordedLookup() });
+    assertEqual(r.length, 2, neighbour);
+    assertEqual(r[0].reference.status, 'found');
+    assertEqual(r[0].quote, null, 'Bukhari 1 must not be judged by ' + neighbour + '\'s quote');
+    assertEqual(r[0].verdict, 'ok');
+    assertEqual(r[1].reference.status, status);
+    if (!/Cleanliness/.test(r[1].quotedPhrase || '')) throw new Error(neighbour + ' should keep its own quote, got: ' + r[1].quotedPhrase);
+  }
+});
+
 check('a quote still counts against its citation when no nearby quote fits it better', async () => {
   // Words from other hadiths on both sides of Bukhari 2017 (Muslim 223's and
   // Bukhari 1's): neither is in Bukhari 2017, so the nearest one is reported.

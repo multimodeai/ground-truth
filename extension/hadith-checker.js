@@ -481,9 +481,11 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
   // A quote between two citations can belong to either ("Q1" (Bukhari 1).
   // In Muslim 2 he said: "Q2"), and distance alone guesses wrong when the
   // citation comes first. So a quote belongs to the citation whose hadith it
-  // fits better (QUOTE_FIT), and to the nearer one on a tie; a citation whose
-  // hadith is not known (not found, not checked) fits nothing.
-  const QUOTE_FIT = { matches: 4, worded_differently: 3, arabic_differs: 2, too_short: 1, no_source_text: 1, not_in_hadith: 0 };
+  // fits better (QUOTE_FIT), and to the nearer one on a tie. Words that are
+  // not in a citation's hadith fit it no better than a citation whose hadith
+  // is not known (not found, not checked), so they never pull a quote away
+  // from a nearer citation.
+  const QUOTE_FIT = { matches: 4, worded_differently: 3, arabic_differs: 2, too_short: 1, no_source_text: 1, not_in_hadith: -1 };
 
   function recordFor(c, lookup) {
     if (!lookup || lookup.status !== 'ok') return null;
