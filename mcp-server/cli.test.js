@@ -7,6 +7,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync, spawn } = require('child_process');
 const { run } = require('./cli');
+const engine = require('./engine');
 const { sunnahKeyLookup, serviceLookup, resolveLookup } = require('./lookup');
 const { startFakeLookupService, fakeLookupFetch } = require('./test-helpers');
 
@@ -76,6 +77,22 @@ check('--offline: no lookup, a clear "not checked" result with the Sunnah.com li
   assert(called === 0, 'no network in offline mode');
   assert(/Reference not checked/.test(r.out) && /https:\/\/sunnah\.com\/bukhari:1/.test(r.out), r.out);
   assert(r.code === 0);
+});
+
+check('--offline and GROUND_TRUTH_LOOKUP=off send nothing at all, not even a quote to HadeethEnc (PRIVACY.md: "nothing is sent at all")', async () => {
+  // A quote that matches nothing is what triggers the HadeethEnc search when
+  // the hint is on, so the hint is left at its default here.
+  const text = 'The Prophet said, "Smile at your brother, for it is charity that opens doors." (Sahih al-Bukhari 1)';
+  for (const [argv, env] of [[['check', '--offline', text], {}], [['check', text], { GROUND_TRUTH_LOOKUP: 'off' }]]) {
+    const urls = [];
+    const r = await runCli(argv, { env, fetch: async (url) => { urls.push(String(url)); throw new Error('no network expected'); } });
+    assert(urls.length === 0, JSON.stringify(env) + ' sent: ' + urls.join(', '));
+    assert(/Reference not checked/.test(r.out), r.out);
+  }
+  const urls = [];
+  const results = await engine.checkHadith(text, { env: { GROUND_TRUTH_LOOKUP: 'off' }, fetch: async (url) => { urls.push(String(url)); throw new Error('no network expected'); } });
+  assert(urls.length === 0, 'the MCP server\'s path sent: ' + urls.join(', '));
+  assert(results[0].reference.status === 'off' && !results[0].hadeethEnc, JSON.stringify(results[0].hadeethEnc));
 });
 
 check('lookup service unreachable: "reference check unavailable", with the link, exit 0 (not a false alarm)', async () => {

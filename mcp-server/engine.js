@@ -34,6 +34,7 @@ const hadith = global.GroundTruthHadithChecker;
 
 // Settings come from flags (CLI) or the environment (both):
 //   offline        no network at all: no reference lookup, no HadeethEnc
+//                  (GROUND_TRUTH_LOOKUP=off in the environment does the same)
 //   lookupUrl      lookup service address (else GROUND_TRUTH_LOOKUP_URL)
 //   hadeethEnc     false to skip the HadeethEnc hint (else
 //                  GROUND_TRUTH_HADEETHENC=off)
@@ -42,7 +43,7 @@ function settings(config) {
   const cfg = config || {};
   const env = cfg.env || process.env;
   const lookup = resolveLookup({ ...cfg, env, version: VERSION });
-  const hadeethEnc = !cfg.offline && cfg.hadeethEnc !== false && (env.GROUND_TRUTH_HADEETHENC || '').toLowerCase() !== 'off';
+  const hadeethEnc = lookup.mode !== 'off' && cfg.hadeethEnc !== false && (env.GROUND_TRUTH_HADEETHENC || '').toLowerCase() !== 'off';
   return { lookup, hadeethEnc, fetch: cfg.fetch };
 }
 
