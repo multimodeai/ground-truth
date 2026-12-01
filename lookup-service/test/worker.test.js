@@ -39,8 +39,15 @@ function recordedUpstream({ fail = false } = {}) {
   return fn;
 }
 
+// A stand-in for the UPSTREAM_BUDGET rate-limit binding: allows the first
+// `allow` calls, refuses the rest, and records the key each call used.
+function budget(allow = Infinity) {
+  const keys = [];
+  return { keys, async limit({ key }) { keys.push(key); return { success: keys.length <= allow }; } };
+}
+
 function env(overrides) {
-  return { SUNNAH_API_KEY: KEY, HADITH_CACHE: fakeKV(), ...overrides };
+  return { SUNNAH_API_KEY: KEY, HADITH_CACHE: fakeKV(), UPSTREAM_BUDGET: budget(), ...overrides };
 }
 
 function ctx() {
@@ -84,14 +91,16 @@ test('the API key goes only in the upstream request header, never in the respons
   assert.ok(text.includes('"hadithNumber":"1"'));
 });
 
-test('a second request within 30 days is served from the cache without calling Sunnah.com', async () => {
+test('a second request within 30 days is served from the cache without calling Sunnah.com or spending the budget', async () => {
   const e = env();
   const c = ctx();
   await handleRefs(['bukhari:1', 'bukhari:9999'], e, c, { fetch: recordedUpstream(), now: () => T0 });
   await Promise.all(c.waits);
+  assert.equal(e.UPSTREAM_BUDGET.keys.length, 1);
   const up = recordedUpstream();
   const r = await handleRefs(['bukhari:1', 'bukhari:9999'], e, ctx(), { fetch: up, now: () => T0 + 6 * DAY });
   assert.equal(up.calls.length, 0);
+  assert.equal(e.UPSTREAM_BUDGET.keys.length, 1, 'a fully cached answer does not count against the Sunnah.com budget');
   assert.equal(r.data.length, 1);
   assert.deepEqual(r.missing, ['bukhari:9999']);
   const r2 = await handleRefs(['bukhari:1'], e, ctx(), { fetch: up, now: () => T0 + 29 * DAY });
@@ -138,6 +147,48 @@ test('no API key configured: nothing is fetched and uncached references are "una
   assert.deepEqual(r.unavailable, ['bukhari:1']);
 });
 
+test('every call to Sunnah.com, from any address, spends one shared budget; over it, an uncached reference is "unavailable" and Sunnah.com is not called', async () => {
+  const up = recordedUpstream();
+  const e = env({ UPSTREAM_BUDGET: budget(1) });
+  const saved = globalThis.fetch;
+  globalThis.fetch = up;
+  let first, second;
+  try {
+    first = await (await worker.fetch(new Request('https://x/v1/refs?refs=bukhari:1', { headers: { 'CF-Connecting-IP': '203.0.113.9' } }), e, ctx())).json();
+    second = await (await worker.fetch(new Request('https://x/v1/refs?refs=bukhari:2017', { headers: { 'CF-Connecting-IP': '198.51.100.7' } }), e, ctx())).json();
+  } finally {
+    globalThis.fetch = saved;
+  }
+  assert.equal(up.calls.length, 1, 'the second address finds the budget spent, so Sunnah.com is not asked');
+  assert.deepEqual(first.data.map(d => d.hadithNumber), ['1']);
+  assert.deepEqual(second.unavailable, ['bukhari:2017']);
+  assert.deepEqual(second.missing, [], 'an unchecked reference is never reported as missing');
+  const [k1, k2] = e.UPSTREAM_BUDGET.keys;
+  assert.equal(k1, k2, 'one key for every caller, so the budget is shared');
+  assert.ok(!k1.includes('203.0.113.9') && !k2.includes('198.51.100.7'), 'the budget is not per address');
+});
+
+test('over budget, a cached copy is still served, even past 30 days', async () => {
+  const e = env();
+  const c = ctx();
+  await handleRefs(['bukhari:1'], e, c, { fetch: recordedUpstream(), now: () => T0 });
+  await Promise.all(c.waits);
+  const up = recordedUpstream();
+  const r = await handleRefs(['bukhari:1'], { ...e, UPSTREAM_BUDGET: budget(0) }, ctx(), { fetch: up, now: () => T0 + 40 * DAY });
+  assert.equal(up.calls.length, 0);
+  assert.deepEqual(r.data.map(d => d.hadithNumber), ['1']);
+  assert.equal(r.data[0].fetchedAt, new Date(T0).toISOString());
+});
+
+test('no budget binding, or one that fails: Sunnah.com is never called and uncached references are "unavailable"', async () => {
+  for (const UPSTREAM_BUDGET of [undefined, { async limit() { throw new Error('binding error'); } }]) {
+    const up = recordedUpstream();
+    const r = await handleRefs(['bukhari:1'], env({ UPSTREAM_BUDGET }), ctx(), { fetch: up, now: () => T0 });
+    assert.equal(up.calls.length, 0);
+    assert.deepEqual(r.unavailable, ['bukhari:1']);
+  }
+});
+
 test('records are trimmed to English and Arabic text, numbers and graded grades', async () => {
   const r = await handleRefs(['ibnmajah:224'], env(), ctx(), { fetch: recordedUpstream(), now: () => T0 });
   const rec = r.data[0];
@@ -159,6 +210,7 @@ test('references are validated: at most 20, known collections only, "collection:
   assert.ok(parseRefs(Array.from({ length: MAX_REFS }, (_, i) => 'bukhari:' + (i + 1)).join(',')).refs);
   assert.match(parseRefs(Array.from({ length: MAX_REFS + 1 }, (_, i) => 'bukhari:' + (i + 1)).join(',')).error, /at most 20/);
   assert.match(parseRefs('ahmad:1').error, /Not a reference/);
+  assert.match(parseRefs('riyadussalihin:1').error, /Not a reference/, 'only the six books are answered');
   assert.match(parseRefs('bukhari:1;drop').error, /Not a reference/);
   assert.match(parseRefs('bukhari').error, /Not a reference/);
   assert.match(parseRefs('').error, /Pass refs/);
@@ -206,6 +258,21 @@ test('HTTP: a cached answer is served end to end with CORS and the Sunnah.com cr
   const body = await res.json();
   assert.equal(body.source, 'Sunnah.com');
   assert.equal(body.data[0].hadithNumber, '1');
+  assert.equal(res.headers.get('Cache-Control'), 'no-store');
+});
+
+test('HTTP: answers are never stored by browsers or proxies, so an "unavailable" answer is not replayed after Sunnah.com recovers', async () => {
+  const saved = globalThis.fetch;
+  globalThis.fetch = recordedUpstream({ fail: true });
+  let res;
+  try {
+    res = await worker.fetch(new Request('https://x/v1/refs?refs=bukhari:1'), env(), ctx());
+  } finally {
+    globalThis.fetch = saved;
+  }
+  assert.equal(res.status, 200);
+  assert.deepEqual((await res.json()).unavailable, ['bukhari:1']);
+  assert.equal(res.headers.get('Cache-Control'), 'no-store');
 });
 
 test('the service writes no log lines (no request logs)', async () => {

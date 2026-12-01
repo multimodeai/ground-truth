@@ -1,8 +1,6 @@
 // Canonical hadith collection name-recognition data: the six Sunni
 // collections known as "Kutub al-Sittah" (Bukhari, Muslim, Abu Dawud,
-// Tirmidhi, An-Nasa'i, Ibn Majah), plus three later selections whose
-// Sunnah.com numbering was tested against the real API before being added
-// here (Al-Adab al-Mufrad, Riyad as-Salihin, Bulugh al-Maram).
+// Tirmidhi, An-Nasa'i, Ibn Majah).
 //
 // This is NAME-RECOGNITION data ONLY - it exists so hadith-checker.js can
 // tell "Sahih al-Bukhari 1234" apart from "Sunan Ibn Majah 1234", and so it
@@ -81,23 +79,5 @@ window.HADITH_COLLECTIONS = [
     name: 'Ibn Majah',
     title: 'Sunan Ibn Majah',
     variants: ['Sunan Ibn Majah', 'Ibn Majah', 'Ibn Maja'],
-  },
-  {
-    id: 'adab',
-    name: 'Al-Adab al-Mufrad',
-    title: 'Al-Adab al-Mufrad',
-    variants: ['Al-Adab al-Mufrad', 'Al-Adab Al-Mufrad', 'Adab al-Mufrad', 'al-Adab al-Mufrad'],
-  },
-  {
-    id: 'riyadussalihin',
-    name: 'Riyad as-Salihin',
-    title: 'Riyad as-Salihin',
-    variants: ['Riyad as-Salihin', 'Riyad as-Saliheen', 'Riyadh as-Salihin', 'Riyadh as-Saliheen', 'Riyad us-Saliheen', 'Riyadh us-Saliheen', 'Riyad al-Salihin', 'Riyadh al-Salihin', 'Riyadus Saliheen', 'Riyadus Salihin'],
-  },
-  {
-    id: 'bulugh',
-    name: 'Bulugh al-Maram',
-    title: 'Bulugh al-Maram',
-    variants: ['Bulugh al-Maram', 'Bulugh al-Marām', 'Bulugh ul-Maram'],
   },
 ];

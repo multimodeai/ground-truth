@@ -34,6 +34,8 @@ Hadith citations:
   Verdict: ! WORDS NOT IN THIS HADITH
   Found on Sunnah.com: Sahih al-Bukhari 1 (book 1).
   These words are not in Sahih al-Bukhari 1 on Sunnah.com (0 of 3 key words found). The quote may come from a different hadith.
+  Grade: Sahih (al-Bukhari's own collection)
+  Grades are quoted from Sunnah.com, with the grader or source named. Ground Truth does not grade hadith.
   Similar wording appears in HadeethEnc.com (Hadith Encyclopedia): "Purity is half of faith, al-hamdulillāh (praise be to Allah) fills the Scale, and subhānallāh wa al-hamdulillāh (glory…" (Narrated by Muslim). This is a hint about where the words may come from, not a check of the citation. HadeethEnc does not attribute it to Sahih al-Bukhari.
   Sunnah.com's English for comparison: "Narrated 'Umar bin Al-Khattab: I heard Allah's Messenger (ﷺ) saying, "The reward of deeds depends upon the intentions and every person will get the reward according to what he has intended. So whoever emigrated for worldly benefits or for a woman to marry, his emigration was for what he emigrated for.""
   View on Sunnah.com: https://sunnah.com/bukhari:1

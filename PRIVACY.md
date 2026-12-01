@@ -16,7 +16,7 @@ To check whether a hadith citation such as "Sahih Muslim 5027" exists, and to co
 
 **What is never sent:** the page's text, the quoted words, your question, the AI's answer, the page address, cookies, or any identifier. The quoted words are compared with the hadith text in your browser, after the lookup returns.
 
-**What the service sees anyway:** like any web request, it arrives from your IP address. The service uses the address only for its per-address rate limit (so it cannot be abused to copy Sunnah.com's collections) and keeps no request logs: no references, no addresses.
+**What the service sees anyway:** like any web request, it arrives from your IP address. The service uses the address only for its per-address rate limit (which slows down anyone sending many requests from one address) and keeps no request logs: no references, no addresses.
 
 **What comes back:** for each reference, whether it exists on Sunnah.com and, if it does, that hadith's Arabic and English text, book number and any grades it lists. Nothing is stored by the extension beyond the open page.
 

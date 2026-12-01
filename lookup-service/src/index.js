@@ -6,23 +6,30 @@
 // What it does, and deliberately does not do:
 //   - One endpoint: GET /v1/refs?refs=bukhari:1,muslim:809%20a
 //     At most 20 references per request, each "collection:number" in one of
-//     the collections Ground Truth checks. It answers only for the references
-//     asked; there is no browse, list or search endpoint, so it cannot be
-//     used to page through a collection.
+//     the six collections Ground Truth checks. It answers only for the
+//     references asked; there is no browse, list or search endpoint. What it
+//     returns is the text Sunnah.com itself publishes, one hadith per
+//     reference.
 //   - Keeps its own copy of each answer (Cloudflare KV) and refreshes it
 //     from Sunnah.com after 30 days, as Sunnah.com asks ("make your own
 //     cache or database to serve your app", refreshed at least monthly).
-//     Only references nobody has asked for before reach Sunnah.com.
+//     Only references not in that copy, or due for a refresh, reach Sunnah.com.
+//   - Caps calls to Sunnah.com with one shared budget (the UPSTREAM_BUDGET
+//     binding, 3 calls a minute: at most 4,320 a day per Cloudflare location,
+//     under the key's 5,000 a day). Past it, a reference not in the copy comes
+//     back "unavailable", and the checkers offer an "Open on Sunnah.com" link.
 //   - Holds the Sunnah.com API key as a Cloudflare secret (SUNNAH_API_KEY).
 //     The key never appears in a response, a log or this repository.
 //   - Rate-limits each client address (Cloudflare's rate-limiting binding).
+//     That slows one address down; it does not stop anyone patient from
+//     asking for many references over days.
 //   - Keeps no request logs: nothing here logs a reference or an address,
 //     and observability is switched off in wrangler.toml.
 //   - Open CORS, so the extension can call it from its background script
 //     without asking users for a new site permission.
 
 export const MAX_REFS = 20;
-export const COLLECTIONS = new Set(['bukhari', 'muslim', 'abudawud', 'tirmidhi', 'nasai', 'ibnmajah', 'adab', 'riyadussalihin', 'bulugh']);
+export const COLLECTIONS = new Set(['bukhari', 'muslim', 'abudawud', 'tirmidhi', 'nasai', 'ibnmajah']);
 const REF_RE = /^([a-z]+):(\d{1,5})( [a-z])?$/;
 const DAY = 86400000;
 export const FRESH_DAYS_FOUND = 30;
@@ -31,6 +38,7 @@ const KEEP_SECONDS_FOUND = 60 * 86400; // an unrequested entry drops out of KV a
 const KEEP_SECONDS_MISSING = 14 * 86400;
 const UPSTREAM = 'https://api.sunnah.com/v1/hadiths/refs';
 const UPSTREAM_TIMEOUT_MS = 8000;
+const UPSTREAM_BUDGET_KEY = 'sunnah-api';
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -42,7 +50,7 @@ const CORS = {
 function json(status, body, extra) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': status === 200 ? 'public, max-age=3600' : 'no-store', ...CORS, ...(extra || {}) },
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...CORS, ...(extra || {}) },
   });
 }
 
@@ -97,6 +105,14 @@ async function fetchUpstream(refs, env, doFetch) {
   }
 }
 
+// Every call to Sunnah.com, whoever asked, counts against one shared key on
+// the UPSTREAM_BUDGET binding. No binding, or a binding that fails, means no
+// call, so the API key's daily quota is never spent unmetered.
+async function upstreamAllowed(env) {
+  if (!env.UPSTREAM_BUDGET) return false;
+  try { return (await env.UPSTREAM_BUDGET.limit({ key: UPSTREAM_BUDGET_KEY })).success === true; } catch (e) { return false; }
+}
+
 function isFresh(entry, now) {
   if (!entry || !entry.fetchedAt) return false;
   const age = now - Date.parse(entry.fetchedAt);
@@ -116,7 +132,7 @@ export async function handleRefs(refs, env, ctx, options) {
 
   const toFetch = refs.filter(r => !isFresh(entries.get(r), now));
   const fresh = new Map();
-  if (toFetch.length && env.SUNNAH_API_KEY) {
+  if (toFetch.length && env.SUNNAH_API_KEY && await upstreamAllowed(env)) {
     const body = await fetchUpstream(toFetch, env, doFetch);
     if (body) {
       const fetchedAt = new Date(now).toISOString();
@@ -145,7 +161,8 @@ export async function handleRefs(refs, env, ctx, options) {
   const data = [], missing = [], unavailable = [];
   for (const ref of refs) {
     // Freshly fetched beats cached; a stale cached copy is still served if
-    // Sunnah.com could not be reached, marked with its fetch date.
+    // Sunnah.com could not be reached or the budget is spent, marked with
+    // its fetch date.
     const entry = fresh.get(ref) || entries.get(ref);
     if (!entry) unavailable.push(ref);
     else if (entry.missing) missing.push(ref);

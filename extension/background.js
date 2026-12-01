@@ -98,7 +98,8 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 // through by mistake. The service answers with open CORS headers, so no
 // extra host permission is needed for it.
 //
-// Must match DEFAULT_LOOKUP_URL in mcp-server/lookup.js (a test checks).
+// Must match DEFAULT_LOOKUP_URL in mcp-server/lookup.js: test/background.test.js
+// checks the address this script actually fetches against it.
 // ---------------------------------------------------------------------------
 const LOOKUP_SERVICE_URL = 'https://hadith-lookup.multimodeai.com';
 const LOOKUP_REF_RE = /^[a-z]{2,20}:\d{1,5}( [a-z])?$/;

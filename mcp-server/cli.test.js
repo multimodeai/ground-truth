@@ -7,7 +7,7 @@ const os = require('os');
 const path = require('path');
 const { spawnSync, spawn } = require('child_process');
 const { run } = require('./cli');
-const { sunnahKeyLookup, serviceLookup, resolveLookup, DEFAULT_LOOKUP_URL } = require('./lookup');
+const { sunnahKeyLookup, serviceLookup, resolveLookup } = require('./lookup');
 const { startFakeLookupService, fakeLookupFetch } = require('./test-helpers');
 
 let pass = 0, fail = 0;
@@ -150,12 +150,6 @@ check('a lookup service error (HTTP 500) is reported as unavailable, not as "not
 // ---------------------------------------------------------------------------
 // Lookup clients
 // ---------------------------------------------------------------------------
-
-check('the default lookup service address is the same in the extension and the Node package', () => {
-  const bg = fs.readFileSync(path.join(__dirname, '..', 'extension', 'background.js'), 'utf8');
-  const m = bg.match(/LOOKUP_SERVICE_URL\s*=\s*'([^']+)'/);
-  assert(m && m[1] === DEFAULT_LOOKUP_URL, 'background.js has ' + (m && m[1]) + ', lookup.js has ' + DEFAULT_LOOKUP_URL);
-});
 
 check('resolveLookup: SUNNAH_API_KEY selects the user\'s own key; GROUND_TRUTH_LOOKUP=off switches lookups off', () => {
   assert(resolveLookup({ env: {} }).mode === 'service');

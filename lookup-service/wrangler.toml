@@ -24,11 +24,25 @@ binding = "HADITH_CACHE"
 id = "REPLACE_WITH_KV_NAMESPACE_ID"
 
 # Per-address rate limit: 30 requests a minute (each request is at most 20
-# references). namespace_id is any number unique on the account.
+# references). It slows one address down; it does not cap the total.
+# namespace_id is any number unique on the account.
 [[ratelimits]]
 name = "RATE_LIMITER"
 namespace_id = "7301"
 
   [ratelimits.simple]
   limit = 30
+  period = 60
+
+# One shared budget for calls to Sunnah.com, whoever asks: 3 a minute, so at
+# most 4,320 a day, under the API key's 5,000 a day (and its 5 a second).
+# src/index.js uses a single key on this binding for every call. Cloudflare
+# counts rate limits per data centre, not worldwide, so this is a ceiling per
+# location. Without this binding the Worker never calls Sunnah.com.
+[[ratelimits]]
+name = "UPSTREAM_BUDGET"
+namespace_id = "7302"
+
+  [ratelimits.simple]
+  limit = 3
   period = 60

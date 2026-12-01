@@ -19,6 +19,8 @@ const path = require('path');
 const vm = require('vm');
 
 const SOURCE = fs.readFileSync(path.join(__dirname, '../extension/background.js'), 'utf8');
+// The npm package's published default: the extension must call the same service.
+const { DEFAULT_LOOKUP_URL } = require('../mcp-server/lookup');
 
 let pass = 0, fail = 0;
 const failures = [];
@@ -244,9 +246,9 @@ async function run() {
     const h = makeBrowser({ mode, fetchImpl: async () => okResponse });
     const answer = await sendLookup(h, { type: 'ground-truth-hadith-lookup', refs: ['bukhari:1', 'muslim:809 a', 'bukhari:9999'] });
 
-    check(`[${mode}] lookup: asks the lookup service with the references only, no cookies`, () => {
+    check(`[${mode}] lookup: asks the same lookup service as the npm package, with the references only, no cookies`, () => {
       assertEqual(h.fetches.length, 1, 'one request');
-      assertEqual(h.fetches[0].url, 'https://hadith-lookup.multimodeai.com/v1/refs?refs=bukhari%3A1,muslim%3A809%20a,bukhari%3A9999');
+      assertEqual(h.fetches[0].url, DEFAULT_LOOKUP_URL + '/v1/refs?refs=bukhari%3A1,muslim%3A809%20a,bukhari%3A9999');
       assertEqual(h.fetches[0].init.credentials, 'omit');
       assertEqual(h.fetches[0].init.method, 'GET');
     });

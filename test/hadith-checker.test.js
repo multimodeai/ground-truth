@@ -242,6 +242,20 @@ check('birth/death year range in parentheses is not mistaken for a hadith number
   assertEqual(r.length, 0, '(810-870 CE) is a lifespan, not a hadith citation');
 });
 
+check('a year range written with an en dash or an em dash is not mistaken for a hadith number either', () => {
+  // AI answers usually write year ranges with an en dash (U+2013), not a
+  // hyphen. Each of these was detected as a citation (bukhari:810,
+  // muslim:815, bukhari:194) before the guard accepted both dashes.
+  for (const text of [
+    'Imam al-Bukhari (810\u2013870 CE) compiled his collection over sixteen years.',
+    'Imam Muslim (815\u2013875) studied in Nishapur.',
+    'Bukhari (194\u2013256 AH) travelled widely.',
+    'Imam al-Bukhari (810 \u2014 870 CE) compiled his collection.',
+  ]) {
+    assertEqual(C.findHadithCitations(text).length, 0, JSON.stringify(text) + ' is a lifespan, not a hadith citation');
+  }
+});
+
 check('a single Hijri/Gregorian year suffix directly after the number is not mistaken for a hadith number: "Bukhari (194 AH)"', () => {
   const r = C.findHadithCitations('Imam Bukhari (194 AH) was born in Bukhara.');
   assertEqual(r.length, 0, '(194 AH) is a birth year, not a hadith citation');
@@ -427,13 +441,6 @@ check('every detected citation carries a Sunnah.com link even before any lookup'
   }
 });
 
-check('added collections are detected with Sunnah.com ids: Al-Adab al-Mufrad, Riyad as-Salihin, Bulugh al-Maram', () => {
-  assertEqual(C.findHadithCitations('Al-Adab al-Mufrad 1')[0].collectionId, 'adab');
-  assertEqual(C.findHadithCitations('Riyad as-Salihin 1')[0].collectionId, 'riyadussalihin');
-  assertEqual(C.findHadithCitations('Riyadh as-Saliheen 12')[0].collectionId, 'riyadussalihin');
-  assertEqual(C.findHadithCitations('Bulugh al-Maram 1')[0].collectionId, 'bulugh');
-});
-
 // ---------------------------------------------------------------------------
 // 6a. Grades: shown only with the grader's name, in the grader's own words,
 // never as Ground Truth's own verdict
@@ -470,8 +477,8 @@ check('Muslim\'s ungraded "Sahih" (809 a) reads "Grade: Sahih (Muslim\'s own col
 });
 
 check('an ungraded grade in any OTHER collection is still not shown (no grader, no collection source)', async () => {
-  const rec = { collection: 'bulugh', hadithNumber: '1', bookNumber: '1', hadith: [{ lang: 'en', body: '<p>It\'s water is purifying.</p>', grades: [{ graded_by: null, grade: 'Sahih' }] }] };
-  const r = await C.checkHadithText('Bulugh al-Maram 1.', { lookup: async () => ({ data: [rec], missing: [] }) });
+  const rec = { collection: 'ibnmajah', hadithNumber: '1', bookNumber: '1', hadith: [{ lang: 'en', body: '<p>It\'s water is purifying.</p>', grades: [{ graded_by: null, grade: 'Sahih' }] }] };
+  const r = await C.checkHadithText('Sunan Ibn Majah 1.', { lookup: async () => ({ data: [rec], missing: [] }) });
   assertEqual(r[0].reference.status, 'found');
   assertEqual(r[0].grades.length, 0);
 });

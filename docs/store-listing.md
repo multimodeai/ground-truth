@@ -12,7 +12,7 @@ Ground Truth checks the Quran and hadith citations in AI answers, right where yo
 
 Quran: does the cited surah and ayah exist, does quoted Arabic match the Tanzil Uthmani text (diacritics ignored), and do a stated surah name and number agree. Checked entirely on your device.
 
-Hadith: does the cited number exist in that collection on Sunnah.com (Bukhari, Muslim, Abu Dawud, Tirmidhi, An-Nasa'i, Ibn Majah, Al-Adab al-Mufrad, Riyad as-Salihin, Bulugh al-Maram), and are quoted words in that hadith. Every result links to Sunnah.com. Where Sunnah.com lists a grade by a named scholar, it is shown with their name; for Bukhari and Muslim the collection itself is named as the source ("Grade: Sahih (al-Bukhari's own collection)"). Ground Truth never grades a hadith itself.
+Hadith: does the cited number exist in that collection on Sunnah.com (Bukhari, Muslim, Abu Dawud, Tirmidhi, An-Nasa'i, Ibn Majah), and are quoted words in that hadith. Every result links to Sunnah.com. Where Sunnah.com lists a grade by a named scholar, it is shown with their name; for Bukhari and Muslim the collection itself is named as the source ("Grade: Sahih (al-Bukhari's own collection)"). Ground Truth never grades a hadith itself.
 
 What is sent: for hadith only, the reference (for example "bukhari:1") goes to Ground Truth's lookup service, which holds Sunnah.com access. Never the page text, the quote or anything about you. On by default; switch it off in the popup. Quran checks send nothing.
 

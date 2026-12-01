@@ -65,8 +65,8 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
   const SUNNAH_SOURCE = 'Sunnah.com';
   const SUNNAH_BASE = 'https://sunnah.com/';
   // Ground Truth's lookup service accepts at most this many references per
-  // request (so it cannot be used to page through a whole collection). The
-  // engine batches to the same size whatever lookup it is handed.
+  // request. The engine batches to the same size whatever lookup it is
+  // handed.
   const MAX_REFS_PER_LOOKUP = 20;
 
   function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
@@ -127,15 +127,17 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
     //                        surah:ayah-style reference - that colon means
     //                        this number belongs to a DIFFERENT citation
     //                        grammar entirely, not a hadith number.
-    //   - "(?!\\s*-\\s*\\d)" a birth/death year range in parentheses, e.g.
-    //                        "Imam al-Bukhari (810-870 CE)" - the dash-joined
-    //                        second number means this is a date span, not a
-    //                        hadith number.
+    //   - "(?!\\s*[-\\u2013\\u2014]\\s*\\d)" a birth/death year range in
+    //                        parentheses, e.g. "Imam al-Bukhari (810-870 CE)",
+    //                        joined by a hyphen, an en dash or an em dash (AI
+    //                        answers usually write the en dash) - the
+    //                        dash-joined second number means this is a date
+    //                        span, not a hadith number.
     //   - "(?!\\s*(?:AH|CE|H\\.?)\\b)" a single Hijri/Gregorian year suffix
     //                        directly after the number, e.g. "Bukhari (194
     //                        AH)" - same trap without the dash.
     bareNumberRe = new RegExp(
-      '(' + alt + ')\\b[\\s,(\\[]*(\\d{1,5})([a-z])?\\b(?!\\s*:)(?!\\s*-\\s*\\d)(?!\\s*(?:AH|CE|H\\.?)\\b)',
+      '(' + alt + ')\\b[\\s,(\\[]*(\\d{1,5})([a-z])?\\b(?!\\s*:)(?!\\s*[-\\u2013\\u2014]\\s*\\d)(?!\\s*(?:AH|CE|H\\.?)\\b)',
       'gi'
     );
 

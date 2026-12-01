@@ -90,7 +90,9 @@ async function main() {
   // The lookup service is stood in for by window.__groundTruthHadithLookup
   // (see hadith-view.js), answering from Sunnah.com responses recorded for
   // the tests - no live network. mode 'down' simulates the service being
-  // unreachable. Every reference the page asks for is recorded in
+  // unreachable; mode 'unanswered' simulates the service answering with
+  // neither "found" nor "missing" for a reference (Sunnah.com unreachable
+  // behind it). Every reference the page asks for is recorded in
   // window.__lookupCalls.
   const SUNNAH_FIXTURE = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sunnah-refs.json'), 'utf8')).data;
   async function installLookup(page, mode) {
@@ -100,6 +102,7 @@ async function main() {
       window.__groundTruthHadithLookup = async (refs) => {
         window.__lookupCalls.push(...refs);
         if (mode === 'down') throw new Error('the lookup service could not be reached.');
+        if (mode === 'unanswered') return { data: [], missing: [] };
         return { data: refs.filter(r => byRef.has(r)).map(r => byRef.get(r)), missing: refs.filter(r => !byRef.has(r)) };
       };
     }, SUNNAH_FIXTURE, mode || 'up');
@@ -653,6 +656,33 @@ async function main() {
       ok('tooltip says the reference check is unavailable', tip && /Reference check unavailable/.test(tip.text), tip && tip.text);
       ok('tooltip offers "Open on Sunnah.com" for the cited hadith', tip && tip.link === 'Open on Sunnah.com' && tip.href === 'https://sunnah.com/bukhari:1', JSON.stringify(tip));
       await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'hadith-lookup-down.png'), fullPage: true });
+      await page.close();
+    }
+
+    // -------------------------------------------------------------------
+    // 14b. The service answers, but not for this reference: ? badge, and
+    //      the reference is not asked for again on every pass.
+    // -------------------------------------------------------------------
+    console.log('\n[14b] Reference the service did not answer: fallback badge, no repeat requests');
+    {
+      const page = await newHadithPage(browser, '<!doctype html><html><body><p id="c">This is in Sahih al-Bukhari 1.</p></body></html>', 'unanswered');
+      const b = await getBadges(page, '#c');
+      ok('an unanswered reference gets a ? badge', b.length === 1 && b[0].text === '?', JSON.stringify(b));
+      await page.evaluate(() => {
+        const p = document.createElement('p');
+        p.textContent = 'A later message arrives, with no citation.';
+        document.body.appendChild(p);
+      });
+      await wait(2600);
+      const calls = await page.evaluate(() => window.__lookupCalls);
+      ok('the unanswered reference is asked for once, not again on every pass', calls.length === 1, JSON.stringify(calls));
+      await (await page.$('#c .ground-truth-inline-badge')).click();
+      await wait(150);
+      const tip = await page.evaluate(() => {
+        const t = [...document.querySelectorAll('.ground-truth-ui')].find(el => el.style.position === 'fixed' && el.style.display === 'block');
+        return t ? { text: t.textContent, link: (t.querySelector('a') || {}).textContent } : null;
+      });
+      ok('tooltip says the reference check is unavailable, with "Open on Sunnah.com"', tip && /Reference check unavailable/.test(tip.text) && tip.link === 'Open on Sunnah.com', JSON.stringify(tip));
       await page.close();
     }
 

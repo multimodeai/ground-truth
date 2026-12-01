@@ -151,7 +151,9 @@
   }
 
   // What the lookup service said, per reference, for the life of the page:
-  // ref -> { record } or { missing: true }. Each reference is asked for once.
+  // ref -> { record } or { missing: true }. Each reference is asked for once;
+  // one the service did not answer counts as a failed lookup, asked again
+  // only after HADITH_RETRY_MS.
   const hadithAnswers = new Map();
   const hadithPending = new Set();
   let hadithLookupError = null; // set when the last lookup failed
@@ -180,7 +182,8 @@
     Promise.all(chunks.map(chunk => window.GroundTruthHadithView.lookup(chunk).then(res => {
       for (const rec of res.data) hadithAnswers.set(rec.collection + ':' + rec.hadithNumber, { record: rec });
       for (const ref of res.missing) hadithAnswers.set(ref, { missing: true });
-    }, e => {
+      if (chunk.some(r => !hadithAnswers.has(r))) throw new Error('the lookup service could not check this reference right now.');
+    }).catch(e => {
       hadithLookupError = e && e.message ? e.message : 'the lookup failed.';
       hadithRetryAt = Date.now() + HADITH_RETRY_MS;
     }))).then(() => {
