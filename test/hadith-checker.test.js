@@ -265,6 +265,8 @@ check('ordinary prose with the word "Muslim" or "Bukhari" and a number is not a 
     'Zakat obliges every Muslim 2.5% of savings.',
     'Duties of a Muslim\n1. Prayer',
     'Imam al-Bukhari (194/810 - 256/870) compiled his collection.',
+    'Rights of the Muslim\n(1) To greet him',
+    'Islam asks the Muslim 5 times a day to pray.',
   ]) {
     assertEqual(C.findHadithCitations(text).length, 0, JSON.stringify(text) + ' is not a hadith citation');
   }
@@ -275,6 +277,7 @@ check('real citations with a full or bare collection name are still found', () =
   assertEqual(ids('See Sahih Muslim 5027.'), 'muslim:5027');
   assertEqual(ids('This is reported (Muslim 2564a).'), 'muslim:2564a');
   assertEqual(ids('Bukhari 1'), 'bukhari:1');
+  assertEqual(ids('See Muslim\u00a0223.'), 'muslim:223', 'a non-breaking space, as web pages often write it');
   assertEqual(ids('Reported by Bukhari 6018 and Muslim 47.'), 'bukhari:6018,muslim:47');
 });
 
@@ -709,6 +712,51 @@ check('a quote with a citation on each side and nothing else tying it is checked
     assertEqual(d.label, 'UNCLEAR WHICH CITATION IS QUOTED');
     if (!d.lines.some(l => /unclear whether this quote belongs to/.test(l) && l.includes(other))) throw new Error('no note naming ' + other + ': ' + d.lines.join(' | '));
   }
+});
+
+// Bukhari 1's words are Sunnah.com's own English for it; the "dates on
+// Friday" saying is made up and in no recorded hadith.
+const Q_B1 = '"The reward of deeds depends upon the intentions and every person will get the reward"';
+const Q_MADE_UP = '"Whoever eats dates on Friday will enter paradise without reckoning"';
+
+check('a citation\'s own quote, tied by "says:" or by its own line, is never replaced by a nearer unclear quote, so a made-up quote is still flagged', async () => {
+  // Found in review: both citations showed "?" judged by Bukhari 1's words,
+  // and Muslim 223's made-up quote was never compared.
+  for (const text of [
+    'Sahih al-Bukhari 1 teaches ' + Q_B1 + ' and Sahih Muslim 223 says: ' + Q_MADE_UP,
+    'Sahih al-Bukhari 1 - ' + Q_B1 + '; Sahih Muslim 223 - ' + Q_MADE_UP + '.',
+  ]) {
+    const r = await C.checkHadithText(text, { lookup: recordedLookup() });
+    assertEqual(r.length, 2);
+    assertEqual(r[1].quote && r[1].quote.verdict, 'not_in_hadith', 'Muslim 223 judged by its own quote in: ' + text);
+    assertEqual(C.describeHadithResult(r[1]).badge, '!');
+    assertEqual(r[0].quote && r[0].quote.verdict, 'matches', 'Bukhari 1 in: ' + text);
+    assertEqual(r[0].verdict, 'ok');
+  }
+});
+
+check('a speech verb ties its quote only to the citation just before it, not to every citation earlier in the sentence', async () => {
+  const r = await C.checkHadithText('Sahih al-Bukhari 2017 is about Ramadan, while Sahih al-Bukhari 1 says: ' + Q_B1, { lookup: recordedLookup() });
+  assertEqual(r[0].quote, null, 'Bukhari 2017 is not the one that says it');
+  assertEqual(r[0].verdict, 'ok');
+  assertEqual(r[1].quote && r[1].quote.verdict, 'matches');
+});
+
+check('a quote with both a speech-verb citation and a bracketed citation is checked against both and marked unclear, never silently given to the bracket', async () => {
+  const r = await C.checkHadithText('Sahih Muslim 223 states: "Cleanliness is half of faith and praise fills the scale" (see also Sahih al-Bukhari 1).', { lookup: recordedLookup() });
+  assertEqual(r.length, 2);
+  for (const x of r) {
+    assertEqual(C.describeHadithResult(x).badge, '?', x.raw);
+    assertEqual(x.quote && x.quote.unclear, true, x.raw);
+  }
+});
+
+check('a bracketed citation that ends one block is not the speaker of the next block\'s quote (page text joins blocks with no break)', async () => {
+  const r = await C.checkHadithText('Intentions matter (Sahih al-Bukhari 1)The Prophet said, ' + Q_M223 + ' (Sahih Muslim 223)', { lookup: recordedLookup() });
+  assertEqual(r.length, 2);
+  assertEqual(r[0].quote, null, 'Bukhari 1');
+  assertEqual(r[1].quote && r[1].quote.verdict, 'matches', 'Muslim 223');
+  assertEqual(r[1].verdict, 'ok');
 });
 
 // ---------------------------------------------------------------------------

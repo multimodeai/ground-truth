@@ -150,13 +150,14 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
       'gi'
     );
     // A bare "Muslim" or "Bukhari" (no "Sahih") is also an ordinary word, so
-    // it counts as a citation only with the number after a single space or
-    // a bracket ("Muslim 2564a", "(Muslim 5)", "Bukhari (1)"), never after a
-    // comma or a line break ("every adult Muslim, 5 times", "Duties of a
-    // Muslim\n1. Prayer"), and not after a word that makes it a person
-    // ("every Muslim 5 times a day").
+    // it counts as a citation only with the number after a single space
+    // (ordinary or non-breaking) or a bracket ("Muslim 2564a", "(Muslim 5)",
+    // "Bukhari (1)"), never after a comma or a line break ("every adult
+    // Muslim, 5 times", "Duties of a Muslim\n1. Prayer", "Rights of the
+    // Muslim\n(1)"), and not after a word that makes it a person ("every
+    // Muslim 5 times a day", "the Muslim 5 times").
     bareNameRe = new RegExp(
-      '(?<!\\b(?:a|an|every|each|any|no|one|adult|fellow|devout|good|true|practising|practicing)\\s+)(' + bareAlt + ')\\b(?: |\\s?[(\\[]\\s*)(\\d{1,5})([a-z])?\\b' + NUMBER_GUARDS,
+      '(?<!\\b(?:a|an|the|every|each|any|no|one|adult|fellow|devout|good|true|practising|practicing)\\s+)(' + bareAlt + ')\\b(?:[ \\u00a0]|[ \\u00a0]?[(\\[][ \\u00a0]*)(\\d{1,5})([a-z])?\\b' + NUMBER_GUARDS,
       'gi'
     );
 
@@ -495,53 +496,73 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
 
   // Which citation a quote belongs to is decided by position only, never by
   // whether its words match a hadith (that would always pick the reading
-  // most favourable to the text being checked):
+  // most favourable to the text being checked). Clear signals first:
   //   1. "Q" (Citation): a quote followed by a bracketed citation belongs to
   //      every citation in the brackets ("Q" (Bukhari 1; Muslim 1907)).
   //   2. Citation ... says: "Q": a quote introduced by a speech verb belongs
-  //      to every citation between it and the previous quote (or the start
-  //      of the sentence), so "A and B both report: "Q"" is both.
+  //      to the last citation before the verb in that sentence, with any
+  //      citations joined to it by "and", "&" or a comma ("A and B both
+  //      report: "Q"" is both; "A is about X, while B says: "Q"" is B only).
+  //      A citation inside brackets is an attribution, not a speaker, so it
+  //      is never the one that "says".
+  //   When a quote has both, it is unclear which is meant: it goes to all of
+  //   them, marked unclear.
   //   3. Otherwise the nearest citation in the same sentence, within
-  //      QUOTE_SPAN characters. With one on each side, the position does not
-  //      say which is meant: the quote goes to both, marked unclear.
-  // A citation that is a quote's bracketed attribution (rule 1) is not given
-  // another quote by rule 3. Each citation keeps the nearest quote it is
-  // given. Returns citation start -> { text, dist, others }, where `others`
-  // lists the other citation an unclear quote may belong to.
+  //      QUOTE_SPAN characters, leaving out citations rules 1 and 2 already
+  //      tie to a quote. With one on each side, the quote goes to both,
+  //      marked unclear.
+  // Each citation keeps a clear quote over an unclear one, and otherwise the
+  // nearest. An unclear quote stops being unclear for a citation once every
+  // other citation it might belong to holds a clear quote of its own.
+  // Returns citation start -> { text, dist, clear, others }, where `others`
+  // lists the other citations an unclear quote may belong to.
   const SPEECH_RE = /\b(?:says?|said|reports?|reported|adds?|added|narrates?|narrated|states?|stated|records?|recorded|relates?|related|mentions?|mentioned|reads?)\s*[:,]?\s*$/i;
+  const JOINED_RE = /^\s*(?:,|&|and|,\s*and)?\s*$/i;
   function assignQuotes(text) {
     const citations = findHadithCitations(text);
     const quotes = quotesIn(text);
     const ends = sentenceEnds(text, quotes);
     const sentenceStart = p => ends.reduce((s, e) => (e <= p ? e : s), 0);
     const sentenceEnd = p => { const e = ends.find(x => x >= p); return e === undefined ? text.length : e; };
+    const inBrackets = c => {
+      const lead = text.slice(Math.max(0, c.start - 60), c.start);
+      return lead.lastIndexOf('(') > lead.lastIndexOf(')') || lead.lastIndexOf('[') > lead.lastIndexOf(']');
+    };
     const owners = quotes.map(() => null);
-    const attributed = new Set();
+    const tied = new Set();
     const introFrom = quotes.map(q => q.end);
 
-    quotes.forEach((q, i) => {
+    const bracketed = quotes.map((q, i) => {
       const m = /^\s*[.,;:]?\s*([(\[])/.exec(text.slice(q.end, q.end + 20));
-      if (!m) return;
+      if (!m) return [];
       const open = q.end + m[0].length - 1;
       const close = text.indexOf(m[1] === '(' ? ')' : ']', open);
-      if (close === -1 || close - open > 200) return;
+      if (close === -1 || close - open > 200) return [];
       const inside = citations.filter(c => c.start > open && c.start < close);
-      if (!inside.length) return;
-      owners[i] = { list: inside, unclear: false };
-      inside.forEach(c => attributed.add(c.start));
-      introFrom[i] = close + 1;
+      if (inside.length) introFrom[i] = close + 1;
+      return inside;
+    });
+
+    quotes.forEach((q, i) => {
+      const segStart = Math.max(sentenceStart(q.start), i ? introFrom[i - 1] : 0);
+      const intro = [];
+      if (SPEECH_RE.test(text.slice(segStart, q.start))) {
+        const before = citations.filter(c => c.start >= segStart && c.end <= q.start && !inBrackets(c));
+        for (let k = before.length - 1; k >= 0; k--) {
+          if (intro.length && !JOINED_RE.test(text.slice(before[k].end, intro[0].start))) break;
+          intro.unshift(before[k]);
+        }
+      }
+      const list = intro.concat(bracketed[i]);
+      if (!list.length) return;
+      owners[i] = { list, unclear: intro.length > 0 && bracketed[i].length > 0 };
+      list.forEach(c => tied.add(c.start));
     });
 
     quotes.forEach((q, i) => {
       if (owners[i]) return;
-      const from = sentenceStart(q.start);
-      const segStart = Math.max(from, i ? introFrom[i - 1] : 0);
-      if (SPEECH_RE.test(text.slice(segStart, q.start))) {
-        const intro = citations.filter(c => c.start >= segStart && c.end <= q.start);
-        if (intro.length) { owners[i] = { list: intro, unclear: false }; return; }
-      }
-      const to = sentenceEnd(q.end);
-      const free = citations.filter(c => !attributed.has(c.start) && c.start >= from && c.end <= to);
+      const from = sentenceStart(q.start), to = sentenceEnd(q.end);
+      const free = citations.filter(c => !tied.has(c.start) && c.start >= from && c.end <= to);
       const before = free.filter(c => c.end <= q.start && q.start - c.end <= QUOTE_SPAN).pop();
       const after = free.find(c => c.start >= q.end && c.start - q.end <= QUOTE_SPAN);
       const list = [before, after].filter(Boolean);
@@ -553,11 +574,15 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
       if (!owners[i]) return;
       for (const c of owners[i].list) {
         const dist = q.end <= c.start ? c.start - q.end : q.start - c.end;
+        const clear = !owners[i].unclear;
         const held = byCitation.get(c.start);
-        if (held && held.dist <= dist) continue;
-        byCitation.set(c.start, { text: q.text, dist, others: owners[i].unclear ? owners[i].list.filter(o => o !== c) : [] });
+        if (held && (held.clear !== clear ? held.clear : held.dist <= dist)) continue;
+        byCitation.set(c.start, { text: q.text, dist, clear, others: clear ? [] : owners[i].list.filter(o => o !== c) });
       }
     });
+    for (const held of byCitation.values()) {
+      if (!held.clear) held.others = held.others.filter(o => !(byCitation.get(o.start) || {}).clear);
+    }
     return byCitation;
   }
 
