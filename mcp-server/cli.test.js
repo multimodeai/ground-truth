@@ -102,10 +102,11 @@ check('lookup service unreachable: "reference check unavailable", with the link,
   assert(r.code === 0);
 });
 
-check('--quran-only never contacts anything', async () => {
+check('Quran checks never contact anything (the help: "Quran checks never leave your machine")', async () => {
   let called = 0;
-  const r = await runCli(['check', '--quran-only', 'Sahih al-Bukhari 1 and Quran 2:255.'], { fetch: async () => { called++; throw new Error('no'); } });
-  assert(called === 0 && !/Hadith/.test(r.out) && /Reference valid/.test(r.out), r.out);
+  const r = await runCli(['check', 'Quran 2:255.'], { fetch: async () => { called++; throw new Error('no'); } });
+  assert(called === 0 && /Reference valid/.test(r.out) && /No hadith citation detected/.test(r.out), r.out);
+  assert(r.code === 0);
 });
 
 check('usage errors exit 2 with help', async () => {
@@ -113,8 +114,10 @@ check('usage errors exit 2 with help', async () => {
   assert(a.code === 2 && /unknown option/.test(a.err));
   const b = await runCli(['frobnicate']);
   assert(b.code === 2 && /unknown command/.test(b.err));
-  const c = await runCli(['check', '--quran-only', '--hadith-only', 'x']);
-  assert(c.code === 2);
+  for (const removed of ['--lookup-url', '--quran-only', '--hadith-only']) {
+    const c = await runCli(['check', removed, 'Sahih al-Bukhari 1.']);
+    assert(c.code === 2 && c.err.includes('unknown option ' + removed), removed + ': ' + c.err);
+  }
 });
 
 check('--help and --version', async () => {

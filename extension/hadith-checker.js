@@ -128,10 +128,12 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
     );
     // Negative lookaheads guard real false-positive traps seen in ordinary
     // AI-generated prose about hadith scholars/collections:
-    //   - "(?!\\s*:)"        a bare "Muslim 5:3" glued next to an unrelated
-    //                        surah:ayah-style reference - that colon means
-    //                        this number belongs to a DIFFERENT citation
-    //                        grammar entirely, not a hadith number.
+    //   - "(?!\\s*:\\s*\\d)"  a bare "Muslim 5:3" glued next to an unrelated
+    //                        surah:ayah-style reference - that colon and
+    //                        second number mean this number belongs to a
+    //                        DIFFERENT citation grammar entirely, not a
+    //                        hadith number. A colon that introduces text
+    //                        ("Sahih Muslim 5027: ...") is still a citation.
     //   - "(?!\\s*[-\\u2013\\u2014]\\s*\\d)" a birth/death year range in
     //                        parentheses, e.g. "Imam al-Bukhari (810-870 CE)",
     //                        joined by a hyphen, an en dash or an em dash (AI
@@ -144,7 +146,7 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
     //   - "(?!\\s*(?:AH|CE|H\\.?)\\b)" a single Hijri/Gregorian year suffix
     //                        directly after the number, e.g. "Bukhari (194
     //                        AH)" - same trap without the dash.
-    const NUMBER_GUARDS = '(?!\\s*:)(?!\\s*[-\\u2013\\u2014]\\s*\\d)(?!\\s*\\/\\s*\\d)(?!\\.\\d)(?!\\s*(?:AH|CE|H\\.?)\\b)';
+    const NUMBER_GUARDS = '(?!\\s*:\\s*\\d)(?!\\s*[-\\u2013\\u2014]\\s*\\d)(?!\\s*\\/\\s*\\d)(?!\\.\\d)(?!\\s*(?:AH|CE|H\\.?)\\b)';
     bareNumberRe = new RegExp(
       '(' + fullAlt + ')\\b[\\s,(\\[]*(\\d{1,5})([a-z])?\\b' + NUMBER_GUARDS,
       'gi'
@@ -498,26 +500,35 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
   // whether its words match a hadith (that would always pick the reading
   // most favourable to the text being checked). Clear signals first:
   //   1. "Q" (Citation): a quote followed by a bracketed citation belongs to
-  //      every citation in the brackets ("Q" (Bukhari 1; Muslim 1907)).
+  //      every citation in the brackets ("Q" (Bukhari 1; Muslim 1907)). So
+  //      does a citation right after the quote, separated only by spaces, at
+  //      most one line break and/or a dash, that ends its line or sentence
+  //      ('"Q." Sahih al-Bukhari 1', or '"Q."' then a new line '- Bukhari 1').
   //   2. Citation ... says: "Q": a quote introduced by a speech verb belongs
   //      to the last citation before the verb in that sentence, with any
   //      citations joined to it by "and", "&" or a comma ("A and B both
   //      report: "Q"" is both; "A is about X, while B says: "Q"" is B only).
-  //      A citation inside brackets is an attribution, not a speaker, so it
-  //      is never the one that "says".
+  //      A citation inside brackets is an attribution, not a speaker: when
+  //      the nearest citation before the verb is in brackets, the verb ties
+  //      the quote to no citation, and rules 1 and 3 decide.
   //   When a quote has both, it is unclear which is meant: it goes to all of
   //   them, marked unclear.
   //   3. Otherwise the nearest citation in the same sentence, within
   //      QUOTE_SPAN characters, leaving out citations rules 1 and 2 already
   //      tie to a quote. With one on each side, the quote goes to both,
   //      marked unclear.
-  // Each citation keeps a clear quote over an unclear one, and otherwise the
-  // nearest. An unclear quote stops being unclear for a citation once every
-  // other citation it might belong to holds a clear quote of its own.
+  // A quote is unclear only between citations naming different hadiths: the
+  // same hadith cited twice around one quote is clear. Each citation keeps a
+  // clear quote over an unclear one, and otherwise the nearest. An unclear
+  // quote stops being unclear for a citation once every other citation it
+  // might belong to holds a clear quote of its own.
   // Returns citation start -> { text, dist, clear, others }, where `others`
   // lists the other citations an unclear quote may belong to.
   const SPEECH_RE = /\b(?:says?|said|reports?|reported|adds?|added|narrates?|narrated|states?|stated|records?|recorded|relates?|related|mentions?|mentioned|reads?)\s*[:,]?\s*$/i;
   const JOINED_RE = /^\s*(?:,|&|and|,\s*and)?\s*$/i;
+  const TRAIL_GAP_RE = /^[ \t\u00a0]*(?:\r?\n[ \t\u00a0]*)?(?:[-\u2013\u2014][ \t\u00a0]*)?$/;
+  const TRAIL_END_RE = /^[ \t\u00a0]*(?:[.;!?]|\r?\n|$)/;
+  const refOf = c => [c.collectionId, c.numbering, c.volume, c.book, c.number, c.subLetter].join(':');
   function assignQuotes(text) {
     const citations = findHadithCitations(text);
     const quotes = quotesIn(text);
@@ -532,9 +543,14 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
     const tied = new Set();
     const introFrom = quotes.map(q => q.end);
 
-    const bracketed = quotes.map((q, i) => {
+    const following = quotes.map((q, i) => {
       const m = /^\s*[.,;:]?\s*([(\[])/.exec(text.slice(q.end, q.end + 20));
-      if (!m) return [];
+      if (!m) {
+        const next = citations.find(c => c.start >= q.end);
+        if (!next || !TRAIL_GAP_RE.test(text.slice(q.end, next.start)) || !TRAIL_END_RE.test(text.slice(next.end))) return [];
+        introFrom[i] = next.end;
+        return [next];
+      }
       const open = q.end + m[0].length - 1;
       const close = text.indexOf(m[1] === '(' ? ')' : ']', open);
       if (close === -1 || close - open > 200) return [];
@@ -547,15 +563,15 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
       const segStart = Math.max(sentenceStart(q.start), i ? introFrom[i - 1] : 0);
       const intro = [];
       if (SPEECH_RE.test(text.slice(segStart, q.start))) {
-        const before = citations.filter(c => c.start >= segStart && c.end <= q.start && !inBrackets(c));
-        for (let k = before.length - 1; k >= 0; k--) {
+        const before = citations.filter(c => c.start >= segStart && c.end <= q.start);
+        for (let k = before.length - 1; k >= 0 && !inBrackets(before[k]); k--) {
           if (intro.length && !JOINED_RE.test(text.slice(before[k].end, intro[0].start))) break;
           intro.unshift(before[k]);
         }
       }
-      const list = intro.concat(bracketed[i]);
+      const list = intro.concat(following[i]);
       if (!list.length) return;
-      owners[i] = { list, unclear: intro.length > 0 && bracketed[i].length > 0 };
+      owners[i] = { list, unclear: intro.length > 0 && following[i].length > 0 };
       list.forEach(c => tied.add(c.start));
     });
 
@@ -574,10 +590,11 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
       if (!owners[i]) return;
       for (const c of owners[i].list) {
         const dist = q.end <= c.start ? c.start - q.end : q.start - c.end;
-        const clear = !owners[i].unclear;
+        const others = owners[i].unclear ? owners[i].list.filter(o => refOf(o) !== refOf(c)) : [];
+        const clear = !others.length;
         const held = byCitation.get(c.start);
         if (held && (held.clear !== clear ? held.clear : held.dist <= dist)) continue;
-        byCitation.set(c.start, { text: q.text, dist, clear, others: clear ? [] : owners[i].list.filter(o => o !== c) });
+        byCitation.set(c.start, { text: q.text, dist, clear, others });
       }
     });
     for (const held of byCitation.values()) {
@@ -900,7 +917,7 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
       if (quote.others.length) {
         result.quote.unclear = true;
         result.quote.detail = 'It is unclear whether this quote belongs to ' + label + ' or to ' +
-          quote.others.map(o => o.collectionTitle + ' ' + o.number + (o.subLetter || '')).join(' or ') +
+          [...new Set(quote.others.map(o => o.collectionTitle + ' ' + o.number + (o.subLetter || '')))].join(' or ') +
           ', so it is checked against each. ' + result.quote.detail;
         result.verdict = 'unknown';
       } else if (v === 'not_in_hadith' || v === 'arabic_differs') result.verdict = 'problem';

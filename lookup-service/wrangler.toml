@@ -32,15 +32,17 @@ database_id = "REPLACE_WITH_D1_DATABASE_ID"
 [triggers]
 crons = ["*/2 * * * *"]
 
-# Per-address rate limit: 30 requests a minute (each request is at most 20
-# references). It slows one address down; it does not cap the total.
+# Per-address rate limit: 10 requests a minute (each request is at most 20
+# references), so one address can fetch at most about 200 hadiths a minute.
+# It slows one address down; it does not cap the total. Confirm this limit
+# against Sunnah.com's reply to the owner's email before deploying.
 # namespace_id is any number unique on the account.
 [[ratelimits]]
 name = "RATE_LIMITER"
 namespace_id = "7301"
 
   [ratelimits.simple]
-  limit = 30
+  limit = 10
   period = 60
 
 # Backstop for direct calls to Sunnah.com, which a check makes only for a

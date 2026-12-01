@@ -24,9 +24,11 @@ echo "$ANSWER" | ground-truth check
 ground-truth check --file answer.md --json
 ```
 
-Example (`ground-truth check --hadith-only 'The Prophet said, "Cleanliness is half of faith." (Sahih al-Bukhari 1)'`), output as printed:
+Example (`ground-truth check 'The Prophet said, "Cleanliness is half of faith." (Sahih al-Bukhari 1)'`), output as printed:
 
 ```
+No Quran citation detected.
+
 Hadith citations:
 
 "Sahih al-Bukhari 1"
@@ -48,10 +50,8 @@ Options:
 | Option | What it does |
 |---|---|
 | `--json` | Results as JSON: every citation with its `verdict` (`ok`, `problem`, `unknown`), reference status, quote comparison, grades and link |
-| `--quran-only` / `--hadith-only` | Check one kind only. `--quran-only` never uses the network |
 | `--offline` | No network at all. Hadith references are reported as not checked, with their Sunnah.com links |
 | `--no-hadeethenc` | Do not search HadeethEnc for where quoted words come from |
-| `--lookup-url <url>` | Use a different lookup service (for example a local copy of `lookup-service/`) |
 | `--file <path>` | Read the text from a file (otherwise the argument, or stdin) |
 
 Exit codes: `0` nothing wrong found (including "could not check"), `1` at least one citation has a problem, `2` usage error.
@@ -61,6 +61,7 @@ Exit codes: `0` nothing wrong found (including "could not check"), `1` at least 
 Each hadith citation becomes a Sunnah.com reference (`bukhari:1`; `muslim:809 a` for "Muslim 809a"). By default the references, and only the references, go to **Ground Truth's lookup service**, which holds the Sunnah.com API key and its own monthly-refreshed copy, so you need no key. The quoted words are compared on your machine with the text that comes back.
 
 - **Your own Sunnah.com key:** set `SUNNAH_API_KEY` and the package calls `api.sunnah.com` directly instead, at most 2 requests a second, caching each answer on disk for 30 days (`~/.cache/ground-truth/sunnah`, or `GROUND_TRUTH_CACHE_DIR`). The key is read from the environment only and never written anywhere. Request a key from Sunnah.com: https://github.com/sunnah-com/api.
+- **Another lookup service** (for example a local copy of `lookup-service/`): set `GROUND_TRUTH_LOOKUP_URL` in the environment (works for the MCP server too).
 - **No network:** `--offline`, or `GROUND_TRUTH_LOOKUP=off` in the environment (works for the MCP server too).
 - **Service unreachable:** every hadith result says "reference check unavailable" and gives its Sunnah.com link. It is never reported as "not found".
 

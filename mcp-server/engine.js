@@ -35,10 +35,10 @@ const hadith = global.GroundTruthHadithChecker;
 // Settings come from flags (CLI) or the environment (both):
 //   offline        no network at all: no reference lookup, no HadeethEnc
 //                  (GROUND_TRUTH_LOOKUP=off in the environment does the same)
-//   lookupUrl      lookup service address (else GROUND_TRUTH_LOOKUP_URL)
 //   hadeethEnc     false to skip the HadeethEnc hint (else
 //                  GROUND_TRUTH_HADEETHENC=off)
 //   SUNNAH_API_KEY in the environment: use the user's own Sunnah.com key
+//   GROUND_TRUTH_LOOKUP_URL in the environment: another lookup service
 function settings(config) {
   const cfg = config || {};
   const env = cfg.env || process.env;

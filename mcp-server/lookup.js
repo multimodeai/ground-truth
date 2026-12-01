@@ -169,7 +169,7 @@ function resolveLookup(config) {
   if (env.SUNNAH_API_KEY) {
     return { mode: 'sunnah-key', lookup: sunnahKeyLookup(env.SUNNAH_API_KEY, { fetch: cfg.fetch, version: cfg.version }) };
   }
-  const url = cfg.lookupUrl || env.GROUND_TRUTH_LOOKUP_URL || DEFAULT_LOOKUP_URL;
+  const url = env.GROUND_TRUTH_LOOKUP_URL || DEFAULT_LOOKUP_URL;
   return { mode: 'service', url, lookup: serviceLookup(url, { fetch: cfg.fetch, version: cfg.version }) };
 }
 

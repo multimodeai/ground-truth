@@ -6,11 +6,12 @@ A small Cloudflare Worker that answers one question for the Ground Truth browser
 
 - **One endpoint:** `GET /v1/refs?refs=bukhari:1,muslim:809%20a`. The answer has the same shape as Sunnah.com's own `/v1/hadiths/refs`: `{ count, missing, unavailable, data }`, where `data` holds each found hadith's numbers, English and Arabic text, chapter title and grades (with their graders).
 - **At most 20 references per request**, each `collection:number` in one of the six books Ground Truth checks (`bukhari`, `muslim`, `abudawud`, `tirmidhi`, `nasai`, `ibnmajah`). Anything else is refused with HTTP 400.
-- **No browse, list or search endpoint.** It answers only for the references asked, with the same text Sunnah.com publishes on its own site, one hadith per reference. What the limits below do: they slow down anyone asking for many references. They do not make it impossible to ask for a whole collection one reference at a time over days.
+- **No browse, list or search endpoint.** It answers only for the references asked, one hadith per reference, with the same text Sunnah.com publishes on its own site and in its own public download.
+- **What the limits do and do not stop:** one address can still fetch about 200 hadiths a minute (10 requests of 20 references). That is enough for a person checking pages many times over, but a determined person who already knows the numbers could copy a collection over some hours: about 3 hours for all six books (roughly 34,000 hadiths, see below), from one address, with no key.
 - **Its own copy of the six books, in Cloudflare D1** (`schema.sql`), as Sunnah.com recommends ("make your own cache or database to serve your app", refreshed at least monthly). An ordinary check reads the copy and does not call the Sunnah.com API. Once a collection has had a complete pass, a number the copy does not hold is answered `missing`.
 - **Filled and refreshed on a schedule** (the cron in `wrangler.toml`, every 2 minutes). Each run fetches at most one page of 100 hadiths from Sunnah.com's list endpoint (`/v1/hadiths?collection=...&limit=100&page=...`), so at most 720 requests a day, far under the key's 5 a second and 5,000 a day. A full pass of the six books takes about 12 hours. Each collection is fetched again 30 days after its last complete pass, and hadiths Sunnah.com no longer lists are dropped at the end of the pass. Each record carries its `fetchedAt` date.
 - **Before the first pass is complete**, a reference in a collection not yet copied is asked from Sunnah.com directly, behind a backstop: the `UPSTREAM_BUDGET` rate limit, 3 calls a minute with one key for every caller. Cloudflare counts that limit per location, so it limits each location, not the worldwide total; what keeps the key's daily budget safe is the copy. Past the limit, or if Sunnah.com cannot be reached, such references come back under `unavailable` (never `missing`) and the checkers show "reference check unavailable" with an "Open on Sunnah.com" link. Without the binding, checks never call Sunnah.com.
-- **Rate-limited per address:** 30 requests a minute (Cloudflare's rate-limiting binding).
+- **Rate-limited per address:** 10 requests a minute (Cloudflare's rate-limiting binding).
 - **Nothing is cached by browsers:** every answer is sent with `Cache-Control: no-store`, so an "unavailable" answer never sticks in a browser, and the extension keeps nothing beyond the open page.
 - **No request logs.** Nothing in `src/index.js` logs a reference or an address, and Workers observability is off in `wrangler.toml`. Do not add a Logpush job.
 - **Open CORS**, so the extension's background script can call it without a new site permission.
@@ -25,7 +26,7 @@ Needs Node 22.13 or later: the copy is tested on a real SQLite database (Node's 
 
 ## Deploying (needs the owner's go-ahead; not done yet)
 
-You need the Cloudflare account that will run it and the Sunnah.com API key.
+You need the Cloudflare account that will run it and the Sunnah.com API key. Before deploying, confirm the per-address limit (10 requests a minute, `RATE_LIMITER` in `wrangler.toml`) against Sunnah.com's reply to the owner's email.
 
 1. **Check the address.** The extension and the npm package expect `https://hadith-lookup.multimodeai.com` (`LOOKUP_SERVICE_URL` in `extension/background.js`, `DEFAULT_LOOKUP_URL` in `mcp-server/lookup.js`, `routes` in `wrangler.toml`). That needs the `multimodeai.com` zone on this Cloudflare account. If it runs somewhere else (for example a `workers.dev` address), change all three before releasing the extension or the package.
 2. **Log in:** `npx wrangler@4 login`

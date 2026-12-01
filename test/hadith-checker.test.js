@@ -279,6 +279,10 @@ check('real citations with a full or bare collection name are still found', () =
   assertEqual(ids('Bukhari 1'), 'bukhari:1');
   assertEqual(ids('See Muslim\u00a0223.'), 'muslim:223', 'a non-breaking space, as web pages often write it');
   assertEqual(ids('Reported by Bukhari 6018 and Muslim 47.'), 'bukhari:6018,muslim:47');
+  // A colon that introduces the hadith's words, as AI answers often write it.
+  assertEqual(ids('Sahih Muslim 5027: "The best among you are those who learn the Qur\'an and teach it."'), 'muslim:5027');
+  assertEqual(ids('Sahih al-Bukhari 1: The Prophet said deeds are judged by intentions.'), 'bukhari:1');
+  assertEqual(ids('Muslim 223: "Cleanliness is half of faith."'), 'muslim:223');
 });
 
 check('a single Hijri/Gregorian year suffix directly after the number is not mistaken for a hadith number: "Bukhari (194 AH)"', () => {
@@ -757,6 +761,56 @@ check('a bracketed citation that ends one block is not the speaker of the next b
   assertEqual(r[0].quote, null, 'Bukhari 1');
   assertEqual(r[1].quote && r[1].quote.verdict, 'matches', 'Muslim 223');
   assertEqual(r[1].verdict, 'ok');
+});
+
+check('a bracketed citation right before "says" or "said" is the one quoted, never an earlier, unrelated citation', async () => {
+  // Found in review: the bracketed citation was skipped, Bukhari 1 got a
+  // false "!" and Muslim 223's own quote was never compared.
+  for (const text of [
+    'Sahih al-Bukhari 1 records it, and another narration (Sahih Muslim 223) says: ' + Q_M223,
+    'Sahih al-Bukhari 1 is about intentions, but in a different hadith (Sahih Muslim 223) the Prophet said: ' + Q_M223,
+  ]) {
+    const r = await C.checkHadithText(text, { lookup: recordedLookup() });
+    assertEqual(r.length, 2);
+    assertEqual(r[0].quote, null, 'Bukhari 1 in: ' + text);
+    assertEqual(r[0].verdict, 'ok');
+    assertEqual(r[1].quote && r[1].quote.verdict, 'matches', 'Muslim 223 in: ' + text);
+    assertEqual(r[1].verdict, 'ok');
+  }
+});
+
+check('the same hadith cited on both sides of a quote is not "unclear": a real quote gets ✓ and a made-up one gets !', async () => {
+  // Found in review: both citations showed "? unclear whether this quote
+  // belongs to Sahih al-Bukhari 1 or to Sahih al-Bukhari 1", and a made-up
+  // quote passed with no "!".
+  for (const [text, verdict, badge] of [
+    ['As narrated in Sahih al-Bukhari 1, the Prophet said: ' + Q_B1 + ' (Bukhari 1).', 'matches', '✓'],
+    ['As narrated in Sahih al-Bukhari 1, the Prophet said: ' + Q_MADE_UP + ' (Bukhari 1).', 'not_in_hadith', '!'],
+    ['In Sahih al-Bukhari 1 the Prophet taught ' + Q_MADE_UP + ' as Sahih al-Bukhari 1 records.', 'not_in_hadith', '!'],
+  ]) {
+    const r = await C.checkHadithText(text, { lookup: recordedLookup() });
+    assertEqual(r.length, 2, text);
+    for (const x of r) {
+      assertEqual(x.quote && x.quote.verdict, verdict, x.raw + ' in: ' + text);
+      assertEqual(x.quote.unclear, undefined, x.raw + ' in: ' + text);
+      assertEqual(C.describeHadithResult(x).badge, badge, x.raw + ' in: ' + text);
+    }
+  }
+});
+
+check('a citation right after the quote, on the same line or the next line after a dash, is the one quoted, like "(Citation)"', async () => {
+  // Found in review: with no brackets the quote was never compared, and a
+  // made-up quote showed "✓ REFERENCE FOUND".
+  for (const [text, verdict, badge] of [
+    ['The Prophet said: "Whoever eats dates on Friday will enter paradise without reckoning." Sahih al-Bukhari 1', 'not_in_hadith', '!'],
+    ['The Prophet said: "Whoever eats dates on Friday will enter paradise without reckoning."\n- Sahih al-Bukhari 1', 'not_in_hadith', '!'],
+    ['The Prophet said: "The reward of deeds depends upon the intentions and every person will get the reward." Sahih al-Bukhari 1', 'matches', '✓'],
+  ]) {
+    const r = await C.checkHadithText(text, { lookup: recordedLookup() });
+    assertEqual(r.length, 1, text);
+    assertEqual(r[0].quote && r[0].quote.verdict, verdict, text);
+    assertEqual(C.describeHadithResult(r[0]).badge, badge, text);
+  }
 });
 
 // ---------------------------------------------------------------------------
