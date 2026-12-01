@@ -1,8 +1,14 @@
 // True automatic mode: walks the page's actual text nodes (generically, not
-// tied to any site's specific DOM structure), finds Quran citations, and
-// splices a small inline [?] marker directly next to each one in the live
-// text. Hover or tap it to see the result. No copy-paste, no clicking a
-// corner panel to discover something was found.
+// tied to any site's specific DOM structure), finds Quran and hadith
+// citations, and splices a small inline marker directly next to each one in
+// the live text. Hover or tap it to see the result. No copy-paste, no
+// clicking a corner panel to discover something was found.
+//
+// Quran citations are checked entirely in the browser. Hadith references
+// are checked on Sunnah.com through Ground Truth's lookup service: only the
+// reference (for example "bukhari:1") is sent, via the background script,
+// and only while the popup's online check is on (the default). The quoted
+// words are compared here, in the browser, never sent.
 
 (function () {
   // Unconditional, before the injection guard: proves this script actually
@@ -17,6 +23,7 @@
   console.log('[GROUND TRUTH] dependencies present?', {
     quranData: !!window.QURAN_DATA,
     checker: !!window.GroundTruthChecker,
+    hadithChecker: !!window.GroundTruthHadithChecker,
   });
 
   const EXCLUDE_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'INPUT']);
@@ -36,8 +43,23 @@
       font-size:12px; max-width:320px; pointer-events:auto;
     `;
     document.documentElement.appendChild(tooltip);
-    tooltip.addEventListener('mouseleave', () => { if (!pinned) hideTooltip(); });
+    // Moving the pointer from a badge onto the tooltip (to click its
+    // Sunnah.com link, say) must not let the badge's hide timer close it.
+    tooltip.addEventListener('mouseenter', () => { overTooltip = true; });
+    tooltip.addEventListener('mouseleave', () => { overTooltip = false; if (!pinned) hideTooltip(); });
     return tooltip;
+  }
+
+  let overTooltip = false;
+
+  function positionTooltip(t, x, y) {
+    t.style.display = 'block';
+    const rect = t.getBoundingClientRect();
+    let left = x, top = y + 18;
+    if (left + rect.width > window.innerWidth - 10) left = window.innerWidth - rect.width - 10;
+    if (top + rect.height > window.innerHeight - 10) top = y - rect.height - 10;
+    t.style.left = Math.max(10, left) + 'px';
+    t.style.top = Math.max(10, top) + 'px';
   }
 
   function hideTooltip() { if (tooltip) tooltip.style.display = 'none'; pinned = false; }
@@ -66,13 +88,7 @@
          ${result.arabicCheck ? `<div style="color:#999; margin-top:6px; font-size:11px;">${esc(result.arabicCheck.detail)}</div>` : `<div style="color:#777; margin-top:6px; font-size:11px;">Only an English paraphrase was found nearby, not compared automatically, no translation is canonical.</div>`}
          ${mismatchBlock}
          ${whyBlock}`;
-    t.style.display = 'block';
-    const rect = t.getBoundingClientRect();
-    let left = x, top = y + 18;
-    if (left + rect.width > window.innerWidth - 10) left = window.innerWidth - rect.width - 10;
-    if (top + rect.height > window.innerHeight - 10) top = y - rect.height - 10;
-    t.style.left = Math.max(10, left) + 'px';
-    t.style.top = Math.max(10, top) + 'px';
+    positionTooltip(t, x, y);
   }
 
   function makeBadge(result, key) {
@@ -90,13 +106,149 @@
     `;
     badge.title = 'Ground Truth';
     badge.addEventListener('mouseenter', (e) => renderTooltip(result, e.clientX, e.clientY));
-    badge.addEventListener('mouseleave', () => { if (!pinned) setTimeout(() => { if (!pinned) hideTooltip(); }, 150); });
+    badge.addEventListener('mouseleave', () => { if (!pinned) setTimeout(() => { if (!pinned && !overTooltip) hideTooltip(); }, 150); });
     badge.addEventListener('click', (e) => {
       e.preventDefault(); e.stopPropagation();
       pinned = true;
       renderTooltip(result, e.clientX, e.clientY);
     });
     return badge;
+  }
+
+  // ---------------------------------------------------------------------
+  // Hadith badges
+  // ---------------------------------------------------------------------
+
+  function renderHadithTooltip(result, x, y) {
+    const t = ensureTooltip();
+    window.GroundTruthHadithView.fill(t, window.GroundTruthHadithView.renderHtml(result, 'dark'));
+    positionTooltip(t, x, y);
+  }
+
+  function makeHadithBadge(result, key, stateKey) {
+    const d = window.GroundTruthHadithChecker.describeHadithResult(result);
+    const badge = document.createElement('span');
+    badge.className = 'ground-truth-inline-badge ground-truth-hadith-badge ' + EXCLUDE_CLASS;
+    badge.dataset.groundTruthKey = key;
+    badge.dataset.groundTruthState = stateKey;
+    badge.textContent = d.badge;
+    const bg = window.GroundTruthHadithView.COLORS[result.verdict] || window.GroundTruthHadithView.COLORS.unknown;
+    badge.style.cssText = `
+      display:inline-flex; align-items:center; justify-content:center;
+      width:15px; height:15px; border-radius:50%; margin:0 2px; cursor:pointer;
+      font-size:10px; font-weight:700; line-height:1; vertical-align:super;
+      background:${bg}; color:white; user-select:none;
+    `;
+    badge.title = 'Ground Truth: ' + d.label.toLowerCase();
+    badge.addEventListener('mouseenter', (e) => renderHadithTooltip(result, e.clientX, e.clientY));
+    badge.addEventListener('mouseleave', () => { if (!pinned) setTimeout(() => { if (!pinned && !overTooltip) hideTooltip(); }, 150); });
+    badge.addEventListener('click', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      pinned = true;
+      renderHadithTooltip(result, e.clientX, e.clientY);
+    });
+    return badge;
+  }
+
+  // What the lookup service said, per reference, for the life of the page:
+  // ref -> { record } or { missing: true }. Each reference is asked for once.
+  const hadithAnswers = new Map();
+  const hadithPending = new Set();
+  let hadithLookupError = null; // set when the last lookup failed
+  let hadithRetryAt = 0; // after a failure, wait before asking again
+  let hadithOnline = true;
+  const HADITH_RETRY_MS = 5 * 60 * 1000;
+
+  if (window.GroundTruthHadithView) {
+    window.GroundTruthHadithView.getOnlineSetting().then(on => { hadithOnline = on; scheduleAnnotate(); });
+    try {
+      chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === 'local' && changes[window.GroundTruthHadithView.SETTING_KEY]) {
+          hadithOnline = changes[window.GroundTruthHadithView.SETTING_KEY].newValue !== false;
+          hadithRetryAt = 0;
+          scheduleAnnotate();
+        }
+      });
+    } catch (e) { /* no extension storage on this page (tests): the default stays on */ }
+  }
+
+  function requestHadithRefs(refs) {
+    const H = window.GroundTruthHadithChecker;
+    refs.forEach(r => hadithPending.add(r));
+    const chunks = [];
+    for (let i = 0; i < refs.length; i += H.MAX_REFS_PER_LOOKUP) chunks.push(refs.slice(i, i + H.MAX_REFS_PER_LOOKUP));
+    Promise.all(chunks.map(chunk => window.GroundTruthHadithView.lookup(chunk).then(res => {
+      for (const rec of res.data) hadithAnswers.set(rec.collection + ':' + rec.hadithNumber, { record: rec });
+      for (const ref of res.missing) hadithAnswers.set(ref, { missing: true });
+    }, e => {
+      hadithLookupError = e && e.message ? e.message : 'the lookup failed.';
+      hadithRetryAt = Date.now() + HADITH_RETRY_MS;
+    }))).then(() => {
+      refs.forEach(r => hadithPending.delete(r));
+      scheduleAnnotate();
+    });
+  }
+
+  function hadithLookupState() {
+    if (!hadithOnline) return { status: 'off', reason: window.GroundTruthHadithView.OFF_REASON };
+    const records = new Map(), missing = new Set();
+    for (const [ref, a] of hadithAnswers) {
+      if (a.missing) missing.add(ref);
+      else records.set(ref, a.record);
+    }
+    return { status: 'ok', records, missing };
+  }
+
+  function annotateHadith() {
+    const H = window.GroundTruthHadithChecker;
+    if (!H || !window.HADITH_COLLECTIONS || !window.GroundTruthHadithView || !document.body) return;
+    const { map, full, badges } = walkTextNodes(document.body);
+    if (full.length > 200000) return;
+    const citations = H.findHadithCitations(full);
+    if (!citations.length) return;
+
+    if (hadithOnline) {
+      const needed = [...new Set(citations.flatMap(H.referenceCandidates))].filter(r => !hadithAnswers.has(r) && !hadithPending.has(r));
+      if (needed.length && Date.now() >= hadithRetryAt) {
+        hadithLookupError = null;
+        requestHadithRefs(needed);
+      }
+    }
+    const state = hadithLookupState();
+
+    for (let i = citations.length - 1; i >= 0; i--) {
+      const c = citations[i];
+      const refs = H.referenceCandidates(c);
+      // Still waiting for the lookup: badge it once the answer is in.
+      if (state.status === 'ok' && refs.some(r => hadithPending.has(r))) continue;
+      let cState = state;
+      if (state.status === 'ok' && refs.some(r => !hadithAnswers.has(r))) {
+        cState = { status: 'unavailable', reason: hadithLookupError || 'the lookup service could not be reached.' };
+      }
+      const result = H.buildHadithResult(c, full, cState);
+      const stateKey = result.reference.status + ':' + result.verdict + ':' + (result.quote ? result.quote.verdict : '');
+      const target = findNodeForOffset(map, c.end);
+      if (!target) continue;
+      const citationId = 'h:' + c.collectionId + ':' + c.number + (c.subLetter || '');
+      const existing = badges.find(b => b.offset === c.end && b.node.dataset.groundTruthCitation === citationId);
+      if (existing) {
+        // Same citation already badged. Replace it only if its verdict has
+        // changed (for example the lookup service came back after a
+        // failure, or the online check was switched off).
+        if (existing.node.dataset.groundTruthState === stateKey) continue;
+        const fresh = makeHadithBadge(result, existing.node.dataset.groundTruthKey, stateKey);
+        fresh.dataset.groundTruthCitation = citationId;
+        try { existing.node.replaceWith(fresh); existing.node = fresh; } catch (e) { /* detached by a re-render */ }
+        continue;
+      }
+      try {
+        const afterNode = target.node.splitText(target.localOffset);
+        const badge = makeHadithBadge(result, citationId + ':' + target.localOffset, stateKey);
+        badge.dataset.groundTruthCitation = citationId;
+        target.node.parentNode.insertBefore(badge, afterNode);
+        badges.push({ node: badge, offset: c.end });
+      } catch (e) { /* node may have been detached by the page's own re-render mid-pass, skip */ }
+    }
   }
 
   function walkTextNodes(root) {
@@ -160,7 +312,12 @@
   }
 
   function annotate() {
-    if (!window.QURAN_DATA || !document.body) return;
+    annotateQuran();
+    annotateHadith();
+  }
+
+  function annotateQuran() {
+    if (!window.QURAN_DATA || !window.GroundTruthChecker || !document.body) return;
     const { map, full, badges } = walkTextNodes(document.body);
     if (full.length > 200000) return; // guard against pathological pages
     const results = window.GroundTruthChecker.checkText(full);

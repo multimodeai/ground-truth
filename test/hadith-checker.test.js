@@ -1,22 +1,16 @@
 // Automated regression suite for the hadith citation engine
 // (hadith-checker.js). Plain Node assertions - run with:
-// node test/hadith-checker.test.js (needs network access for the
-// quoted-phrase section; everything else runs offline).
+// node test/hadith-checker.test.js
+//
+// Fully offline. The Sunnah.com reference check and the HadeethEnc hint run
+// against responses recorded from the real services (test/fixtures/), so
+// the suite is deterministic and never calls a live API.
 //
 // Mirrors checker.test.js's own discipline exactly: one test per format
 // variant, real edge cases, and false-positive guards against text that
 // LOOKS like a hadith citation but isn't - not just happy-path coverage.
-//
-// SCOPE: citation DETECTION (findHadithCitations) is fully tested here.
-// checkHadithText()'s collection+number reference check is still an
-// explicit "not_yet_available" STUB - that requires sunnah.com/dorar.net
-// data access, which this project does not have yet. What IS real and
-// tested here: quoted-phrase verification against hadeethenc.com's public
-// search API (section 6b) - a genuinely different, narrower question ("does
-// this wording exist anywhere") than the still-stubbed one ("is this
-// specifically hadith #N in this collection"). See the README's Roadmap
-// section for the fuller status.
 
+const fs = require('fs');
 const path = require('path');
 
 global.window = global;
@@ -29,9 +23,8 @@ let pass = 0, fail = 0;
 const failures = [];
 const pending = []; // check() queues async work here; run() awaits it all in order at the end
 
-// Async-aware by design: checkHadithText now makes a real network call when
-// a quote is found nearby, so a synchronous try/catch around it would never
-// see a rejected promise. check() always awaits fn() (a plain synchronous
+// Async-aware by design: checkHadithText is async (it awaits the lookup),
+// so a synchronous try/catch around it would never see a rejected promise. check() always awaits fn() (a plain synchronous
 // fn() resolves immediately, so this costs nothing for the majority of
 // tests that don't touch the network) - queued here rather than awaited
 // immediately at each call site, so a single `node test.js` run stays a
@@ -270,101 +263,329 @@ check('a bare number with no collection name anywhere near it is never detected 
 });
 
 // ---------------------------------------------------------------------------
-// 6. Existence-check STUB (checkHadithText) - the hard boundary
+// 6. Sunnah.com reference check, against RECORDED Sunnah.com responses
+// (test/fixtures/sunnah-refs.json). No network: the lookup below answers
+// from the fixture, exactly as the lookup service or the user's own key
+// would, and records every reference it was asked for.
 // ---------------------------------------------------------------------------
 
-check('checkHadithText never returns a real verdict for the collection+number reference itself - status is the explicit "not_yet_available" placeholder', async () => {
+const SUNNAH = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/sunnah-refs.json'), 'utf8'));
+const SUNNAH_RECORDS = new Map(SUNNAH.data.map(h => [h.collection + ':' + h.hadithNumber, h]));
+
+function recordedLookup() {
+  const calls = [];
+  const fn = async (refs) => {
+    calls.push(refs.slice());
+    return {
+      data: refs.filter(r => SUNNAH_RECORDS.has(r)).map(r => SUNNAH_RECORDS.get(r)),
+      missing: refs.filter(r => !SUNNAH_RECORDS.has(r)),
+    };
+  };
+  fn.calls = calls;
+  return fn;
+}
+
+// The ten real AI-style passages from the planning sample, with what each
+// should produce. S1-S3, S5, S10: correct. S4: right hadith, another English
+// translation. S6: one Arabic word changed. S7: a Bukhari hadith cited as
+// Muslim. S8: Muslim 223's words cited as Bukhari 1. S9: a made-up number.
+const SAMPLES = [
+  { id: 'S1', text: 'Narrated Abu Sa\'id bin Al-Mu\'alla: the Prophet said, "I will teach you a Sura which is the greatest Sura in the Qur\'an, before you leave the Mosque." (Sahih al-Bukhari 4474)', ref: 'found', quote: 'matches', verdict: 'ok' },
+  { id: 'S2', text: 'Allah\'s Messenger said, "Search for the Night of Qadr in the odd nights of the last ten days of Ramadan." (Sahih al-Bukhari 2017)', ref: 'found', quote: 'matches', verdict: 'ok' },
+  { id: 'S3', text: 'Abu Darda\' reported the Prophet as saying: "If anyone learns by heart the first ten verses of the Surah al-Kahf, he will be protected from the Dajjal." (Sahih Muslim 809a)', ref: 'found', quote: 'matches', verdict: 'ok' },
+  { id: 'S4', text: 'The Prophet said, "Actions are but by intentions, and every man shall have only that which he intended." (Sahih al-Bukhari 1)', ref: 'found', quote: 'worded_differently', verdict: 'unknown' },
+  { id: 'S5', text: 'The Prophet said: "إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى" (Sahih al-Bukhari 1)', ref: 'found', quote: 'matches', verdict: 'ok' },
+  { id: 'S6', text: 'The Prophet said: "إنما الأعمال بالنوايا وإنما لكل امرئ ما نوى" (Sahih al-Bukhari 1)', ref: 'found', quote: 'arabic_differs', verdict: 'problem' },
+  { id: 'S7', text: 'The Prophet said, "The best among you are those who learn the Qur\'an and teach it." (Sahih Muslim 5027)', ref: 'not_found', quote: null, verdict: 'problem' },
+  { id: 'S8', text: 'The Prophet said, "Cleanliness is half of faith." (Sahih al-Bukhari 1)', ref: 'found', quote: 'not_in_hadith', verdict: 'problem' },
+  { id: 'S9', text: 'The Prophet said, "Smile at your brother, for it is charity that opens the doors of Paradise." (Sahih al-Bukhari 9999)', ref: 'not_found', quote: null, verdict: 'problem' },
+  { id: 'S10', text: 'The Prophet said, "Seeking knowledge is a duty upon every Muslim." (Sunan Ibn Majah 224)', ref: 'found', quote: 'matches', verdict: 'ok' },
+];
+
+for (const s of SAMPLES) {
+  check(`sample ${s.id}: reference ${s.ref}, quote ${s.quote || 'not compared'}, verdict ${s.verdict}`, async () => {
+    const r = await C.checkHadithText(s.text, { lookup: recordedLookup() });
+    assertEqual(r.length, 1);
+    assertEqual(r[0].reference.status, s.ref, 'reference status');
+    assertEqual(r[0].quote ? r[0].quote.verdict : null, s.quote, 'quote verdict');
+    assertEqual(r[0].verdict, s.verdict, 'overall verdict');
+  });
+}
+
+check('S6: the changed Arabic word is named, with the word Sunnah.com has instead', async () => {
+  const r = await C.checkHadithText(SAMPLES[5].text, { lookup: recordedLookup() });
+  const d = r[0].quote.detail;
+  if (!d.includes('بالنوايا') || !d.includes('بالنيات')) throw new Error('expected both words in the detail, got: ' + d);
+  if (!r[0].quote.wordDiff.some(w => w.type === 'extra' && w.word === 'بالنوايا')) throw new Error('expected the changed word in wordDiff');
+});
+
+check('S7: "Sahih Muslim has no hadith numbered 5027 on Sunnah.com", tried with and without the letter', async () => {
+  const r = await C.checkHadithText(SAMPLES[6].text, { lookup: recordedLookup() });
+  if (!/Sahih Muslim has no hadith numbered 5027 on Sunnah\.com/.test(r[0].reference.reason)) throw new Error('got: ' + r[0].reference.reason);
+  assertEqual(r[0].link, 'https://sunnah.com/muslim', 'a missing number links the collection page, not a dead hadith page');
+});
+
+check('S4: "worded differently" shows Sunnah.com\'s English to compare, never an error mark', async () => {
+  const r = await C.checkHadithText(SAMPLES[3].text, { lookup: recordedLookup() });
+  if (!/reward of deeds depends upon the intentions/.test(r[0].quote.sourceText)) throw new Error('expected Sunnah.com English in sourceText');
+  assertEqual(C.describeHadithResult(r[0]).badge, '?');
+});
+
+check('lettered Muslim number: "Muslim 809a" asks Sunnah.com for "muslim:809 a" (their spelling), not "809a"', async () => {
+  const lookup = recordedLookup();
+  const r = await C.checkHadithText('See Sahih Muslim 809a.', { lookup });
+  assertEqual(lookup.calls[0].join(','), 'muslim:809 a');
+  assertEqual(r[0].reference.status, 'found');
+  assertEqual(r[0].link, 'https://sunnah.com/muslim:809a');
+});
+
+check('bare Muslim number: "Muslim 809" falls back to "809 a" when plain "809" does not exist, and says so', async () => {
+  const lookup = recordedLookup();
+  const r = await C.checkHadithText('See Sahih Muslim 809.', { lookup });
+  assertEqual(lookup.calls[0].join(','), 'muslim:809,muslim:809 a');
+  assertEqual(r[0].reference.status, 'found');
+  assertEqual(r[0].reference.hadithNumber, '809 a');
+  if (!/numbers this narration "809 a"/.test(r[0].reference.reason)) throw new Error('expected the numbering note, got: ' + r[0].reference.reason);
+});
+
+check('a reference with no quote nearby: found, with link, verdict ok', async () => {
+  const r = await C.checkHadithText('This is in Sahih al-Bukhari 5027.', { lookup: recordedLookup() });
+  assertEqual(r[0].reference.status, 'found');
+  assertEqual(r[0].quote, null);
+  assertEqual(r[0].verdict, 'ok');
+  assertEqual(r[0].link, 'https://sunnah.com/bukhari:5027');
+});
+
+check('the lookup is only ever sent references ("collection:number"), never page text', async () => {
+  const lookup = recordedLookup();
+  await C.checkHadithText(SAMPLES.map(s => s.text).join('\n'), { lookup });
+  const all = lookup.calls.flat();
+  if (!all.length) throw new Error('expected lookups');
+  for (const ref of all) if (!/^[a-z0-9]+:\d{1,5}( [a-z])?$/.test(ref)) throw new Error('lookup was sent something that is not a reference: ' + JSON.stringify(ref));
+});
+
+check('lookups are batched at most 20 references per request', async () => {
+  const lookup = recordedLookup();
+  const text = Array.from({ length: 25 }, (_, i) => 'Sahih al-Bukhari ' + (i + 100) + '.').join(' ');
+  await C.checkHadithText(text, { lookup });
+  assertEqual(lookup.calls.length, 2);
+  assertEqual(lookup.calls[0].length, 20);
+  assertEqual(lookup.calls[1].length, 5);
+});
+
+check('no lookup configured: "reference check unavailable" with the Sunnah.com link, never a guessed verdict', async () => {
   const r = await C.checkHadithText('Sahih al-Bukhari 1234 says something.');
+  assertEqual(r[0].reference.status, 'unavailable');
+  assertEqual(r[0].verdict, 'unknown');
+  assertEqual(r[0].link, 'https://sunnah.com/bukhari:1234');
+  if (!/Reference check unavailable/.test(r[0].reference.reason)) throw new Error('got: ' + r[0].reference.reason);
+  assertEqual(C.describeHadithResult(r[0]).linkLabel, 'Open on Sunnah.com');
+});
+
+check('the lookup failing (service down) gives the same "unavailable" result, not an error and not "not found"', async () => {
+  const r = await C.checkHadithText('Sahih al-Bukhari 1 and Sahih Muslim 5027.', { lookup: async () => { throw new Error('could not reach the lookup service'); } });
+  assertEqual(r.length, 2);
+  for (const x of r) {
+    assertEqual(x.reference.status, 'unavailable');
+    assertEqual(x.verdict, 'unknown');
+  }
+  if (!/could not reach the lookup service/.test(r[0].reference.reason)) throw new Error('expected the reason to be passed through, got: ' + r[0].reference.reason);
+});
+
+check('online check switched off: reported as "off", with the link', async () => {
+  const r = await C.checkHadithText('Sahih al-Bukhari 1.', { offReason: 'the online reference check is switched off.' });
+  assertEqual(r[0].reference.status, 'off');
+  assertEqual(C.describeHadithResult(r[0]).label, 'NOT CHECKED (ONLINE CHECK OFF)');
+});
+
+check('an in-book "Book 3, Hadith 45" reference is never looked up as hadith 45; it links that book', async () => {
+  const lookup = recordedLookup();
+  const r = await C.checkHadithText('See Sunan Abu Dawud, Book 3, Hadith 45 for details.', { lookup });
+  assertEqual(lookup.calls.length, 0, 'no lookup for an in-book reference');
+  assertEqual(r[0].reference.status, 'not_checkable');
+  assertEqual(r[0].link, 'https://sunnah.com/abudawud/3');
+});
+
+check('old USC-MSA "Volume 1, Book 2, Hadith 8" numbering is detected and reported as not checkable, not read as hadith 8', async () => {
+  const lookup = recordedLookup();
+  const r = await C.checkHadithText('Sahih al-Bukhari, Volume 1, Book 2, Hadith 8 says so.', { lookup });
   assertEqual(r.length, 1);
-  assertEqual(r[0].status, 'not_yet_available');
-  assertEqual(r[0].verdict, null);
-  if (!/not yet available/i.test(r[0].reason)) throw new Error('expected the reason to explicitly say existence-checking is not yet available, got: ' + r[0].reason);
-  if (!/pending/i.test(r[0].reason)) throw new Error('expected the reason to name the pending data-source access, got: ' + r[0].reason);
-  assertEqual(r[0].quoteCheck, undefined, 'no quote was present nearby, so no quoteCheck should be attached at all');
+  assertEqual(r[0].numbering, 'usc-msa');
+  assertEqual(r[0].volume, 1);
+  assertEqual(r[0].reference.status, 'not_checkable');
+  assertEqual(lookup.calls.length, 0);
 });
 
-check('HADITH_EXISTENCE_CHECK_IMPLEMENTED is a stable, code-checkable false - not just prose a caller has to parse', () => {
-  assertEqual(C.HADITH_EXISTENCE_CHECK_IMPLEMENTED, false);
+check('sunnahLink writes Sunnah.com\'s spaced letter joined, as their links do', () => {
+  assertEqual(C.sunnahLink('muslim', '809 a'), 'https://sunnah.com/muslim:809a');
+  assertEqual(C.sunnahLink('bukhari', 1), 'https://sunnah.com/bukhari:1');
 });
 
-check('checkHadithText results NEVER carry a "grading" field - the hard boundary, enforced structurally, not just by convention', async () => {
-  const r = await C.checkHadithText('Sahih Muslim, Book 3, Hadith 45, narrated by Abu Hurairah.');
-  assertEqual(r.length, 1);
-  if ('grading' in r[0]) throw new Error('a checkHadithText result must never contain a grading field - v1 does not surface hasan/da\'if/sahih grading, full stop');
+check('every detected citation carries a Sunnah.com link even before any lookup', () => {
+  for (const c of C.findHadithCitations('Bukhari 1, Muslim 2564a and Sunan Ibn Majah 224.')) {
+    if (!/^https:\/\/sunnah\.com\//.test(C.citationLink(c))) throw new Error('no link for ' + c.raw);
+  }
 });
 
-check('checkHadithText preserves every field findHadithCitations extracted - the stub wraps detection, it does not lose or corrupt it', async () => {
-  const detected = C.findHadithCitations('Sunan Abu Dawud, Book 3, Hadith 45.')[0];
-  const stubbed = (await C.checkHadithText('Sunan Abu Dawud, Book 3, Hadith 45.'))[0];
-  assertEqual(stubbed.collectionId, detected.collectionId);
-  assertEqual(stubbed.collection, detected.collection);
-  assertEqual(stubbed.number, detected.number);
-  assertEqual(stubbed.book, detected.book);
-  assertEqual(stubbed.raw, detected.raw);
+check('added collections are detected with Sunnah.com ids: Al-Adab al-Mufrad, Riyad as-Salihin, Bulugh al-Maram', () => {
+  assertEqual(C.findHadithCitations('Al-Adab al-Mufrad 1')[0].collectionId, 'adab');
+  assertEqual(C.findHadithCitations('Riyad as-Salihin 1')[0].collectionId, 'riyadussalihin');
+  assertEqual(C.findHadithCitations('Riyadh as-Saliheen 12')[0].collectionId, 'riyadussalihin');
+  assertEqual(C.findHadithCitations('Bulugh al-Maram 1')[0].collectionId, 'bulugh');
+});
+
+// ---------------------------------------------------------------------------
+// 6a. Grades: shown only with the grader's name, in the grader's own words,
+// never as Ground Truth's own verdict
+// ---------------------------------------------------------------------------
+
+check('Ibn Majah 224: the grade is shown with its grader, word for word as Sunnah.com lists it', async () => {
+  const r = await C.checkHadithText(SAMPLES[9].text, { lookup: recordedLookup() });
+  assertEqual(r[0].grades.length, 1);
+  assertEqual(r[0].grades[0].gradedBy, 'Darussalam');
+  assertEqual(C.formatGrade(r[0].grades[0]), "Grade (Darussalam): Chain is Da'if Jaddan (very weak)");
+  const lines = C.describeHadithResult(r[0]).lines;
+  if (!lines.includes("Grade (Darussalam): Chain is Da'if Jaddan (very weak)")) throw new Error('grade line missing: ' + lines.join(' | '));
+  if (!lines.includes(C.GRADES_NOTE)) throw new Error('the "Ground Truth does not grade hadith" note must accompany any grade');
+});
+
+check('a weak-chain grade never changes the verdict: the quote matches, so the badge is still ✓', async () => {
+  const r = await C.checkHadithText(SAMPLES[9].text, { lookup: recordedLookup() });
+  assertEqual(r[0].verdict, 'ok');
+});
+
+check('a grade with no named grader (Sunnah.com\'s plain "Sahih" on Bukhari) is not shown at all', async () => {
+  const r = await C.checkHadithText('Sahih al-Bukhari 1.', { lookup: recordedLookup() });
+  assertEqual(r[0].grades.length, 0);
+  if (C.describeHadithResult(r[0]).lines.some(l => /Grade/.test(l))) throw new Error('no grade line expected');
+});
+
+check('Al-Albani\'s grade on Abu Dawud 4031 is shown under his name', async () => {
+  const r = await C.checkHadithText('Sunan Abi Dawud 4031.', { lookup: recordedLookup() });
+  assertEqual(C.formatGrade(r[0].grades[0]), 'Grade (Al-Albani): Hasan Sahih');
+});
+
+check('results never carry an unattributed grade field ("grading"/"grade" on the result itself)', async () => {
+  const r = await C.checkHadithText(SAMPLES.map(s => s.text).join('\n'), { lookup: recordedLookup() });
+  for (const x of r) {
+    if ('grading' in x || 'grade' in x) throw new Error('unattributed grade field on ' + x.raw);
+    for (const g of x.grades) if (!g.gradedBy) throw new Error('grade without grader on ' + x.raw);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 6b. HadeethEnc wording hint: REGRESSION for the false "confirmed".
+// The old wording check said "confirmed" when the quoted words merely
+// resembled some hadith in HadeethEnc - including a DIFFERENT hadith. These
+// use HadeethEnc responses recorded on 2026-12-01 for the planning samples
+// that failed that way (test/fixtures/hadeethenc-recorded.json); a request
+// for any URL not in the recording fails the test rather than going live.
+// ---------------------------------------------------------------------------
+
+const HE = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/hadeethenc-recorded.json'), 'utf8'));
+async function recordedFetch(url) {
+  const hit = HE[url];
+  if (!hit) throw new Error('unrecorded HadeethEnc URL in a test (tests never go live): ' + url);
+  return { ok: hit.status >= 200 && hit.status < 300, status: hit.status, json: async () => hit.body };
+}
+
+check('S7 (a Bukhari hadith cited as Muslim 5027), lookup unavailable: HadeethEnc gives a HINT that names Al-Bukhari, never "confirmed"', async () => {
+  const r = await C.checkHadithText(SAMPLES[6].text, { hadeethEnc: true, fetch: recordedFetch });
+  const h = r[0].hadeethEnc;
+  assertEqual(h.status, 'similar_wording_found');
+  assertEqual(h.collectionMismatch, true, 'HadeethEnc attributes it to Al-Bukhari, not Sahih Muslim');
+  if (!/not a check of the citation/.test(h.reason)) throw new Error('the hint must say it does not check the citation: ' + h.reason);
+  if (!/does not attribute it to Sahih Muslim/.test(h.reason)) throw new Error('expected the collection mismatch named: ' + h.reason);
+  assertEqual(r[0].verdict, 'unknown', 'a HadeethEnc resemblance never turns into a ✓');
+});
+
+check('S8 (Muslim 223\'s words cited as Bukhari 1): with Sunnah.com the quote is "not in this hadith" (!), and the hint points at Muslim', async () => {
+  const r = await C.checkHadithText(SAMPLES[7].text, { lookup: recordedLookup(), hadeethEnc: true, fetch: recordedFetch });
+  assertEqual(r[0].quote.verdict, 'not_in_hadith');
+  assertEqual(r[0].verdict, 'problem');
+  assertEqual(r[0].hadeethEnc.attribution, 'Narrated by Muslim');
+  assertEqual(r[0].hadeethEnc.collectionMismatch, true);
+});
+
+check('S10 (Ibn Majah 224) without Sunnah.com: the resemblance to an UNRELATED HadeethEnc hadith is a flagged hint, not a confirmation', async () => {
+  const r = await C.checkHadithText(SAMPLES[9].text, { hadeethEnc: true, fetch: recordedFetch });
+  const h = r[0].hadeethEnc;
+  assertEqual(h.status, 'similar_wording_found');
+  assertEqual(h.collectionMismatch, true);
+  assertEqual(r[0].verdict, 'unknown');
+});
+
+check('S6 (one Arabic word changed): HadeethEnc\'s 88% resemblance does not hide the changed word', async () => {
+  const r = await C.checkHadithText(SAMPLES[5].text, { lookup: recordedLookup(), hadeethEnc: true, fetch: recordedFetch });
+  assertEqual(r[0].quote.verdict, 'arabic_differs');
+  assertEqual(r[0].verdict, 'problem');
+  assertEqual(r[0].hadeethEnc.status, 'similar_wording_found');
+});
+
+check('when the quote matches the cited hadith on Sunnah.com, HadeethEnc is not asked at all', async () => {
+  let asked = 0;
+  await C.checkHadithText(SAMPLES[0].text, { lookup: recordedLookup(), hadeethEnc: true, fetch: async () => { asked++; throw new Error('should not be called'); } });
+  assertEqual(asked, 0);
+});
+
+check('the word "confirmed" never appears as a status anywhere in any result', async () => {
+  const r = await C.checkHadithText([SAMPLES[5], SAMPLES[6], SAMPLES[7], SAMPLES[9]].map(s => s.text).join('\n\n'), { hadeethEnc: true, fetch: recordedFetch });
+  const json = JSON.stringify(r);
+  if (/"status":"confirmed"/.test(json) || /"verdict":"match"/.test(json)) throw new Error('found a "confirmed" status');
+});
+
+check('HadeethEnc unreachable: "lookup_failed", not a negative result', async () => {
+  const r = await C.verifyQuotedPhrase('Seeking knowledge is a duty upon every Muslim.', { fetch: async () => { throw new Error('offline'); } });
+  assertEqual(r.status, 'lookup_failed');
+});
+
+check('a quote with fewer than 2 content words is never searched or scored', async () => {
+  let asked = 0;
+  const r = await C.verifyQuotedPhrase('the Prophet said', { fetch: async () => { asked++; throw new Error('no'); } });
+  assertEqual(r.status, 'no_confident_match');
+  assertEqual(asked, 0);
+});
+
+check('collectionsInAttribution reads HadeethEnc\'s attribution lines', () => {
+  assertEqual(C.collectionsInAttribution('Narrated by Al-Bukhāri').join(','), 'bukhari');
+  assertEqual(C.collectionsInAttribution('Agreed upon').sort().join(','), 'bukhari,muslim');
+  assertEqual(C.collectionsInAttribution('Narrated by Abu Dawud and At-Tirmidhi').sort().join(','), 'abudawud,tirmidhi');
 });
 
 check('checkHadithText on text with no citation returns an empty array, not a placeholder result', async () => {
-  const r = await C.checkHadithText('This text mentions nothing about hadith at all.');
+  const r = await C.checkHadithText('This text mentions nothing about hadith at all.', { lookup: recordedLookup() });
   assertEqual(r.length, 0);
 });
 
-// ---------------------------------------------------------------------------
-// 6b. Quoted-phrase verification - REAL, live hadeethenc.com calls, no mocks,
-// same discipline as this project's other integration tests (e.g.
-// mcp-server/test.js spawning a real subprocess). A network hiccup can make
-// these flaky in a way the pure-logic tests above never are - that's an
-// accepted, disclosed tradeoff for testing against the real signal instead
-// of a mock that could quietly drift from what the real API actually does.
-// ---------------------------------------------------------------------------
-
-check('a real, famous hadith quote next to a citation gets a scored, sourced verdict from hadeethenc.com', async () => {
-  const r = await C.checkHadithText('The Prophet said: "Actions are but by intentions" - Sahih al-Bukhari 1.');
-  assertEqual(r.length, 1);
-  if (!r[0].quoteCheck) throw new Error('expected a quoteCheck to be attached - a quoted phrase was right there in the text');
-  const qc = r[0].quoteCheck;
-  if (qc.status === 'lookup_failed') throw new Error('network lookup failed - not a logic bug, but re-run: ' + qc.reason);
-  if (!['confirmed', 'no_confident_match', 'no_match'].includes(qc.status)) throw new Error('unexpected status: ' + qc.status);
-  if (!/hadeethenc/i.test(qc.source || '')) throw new Error('expected the source to name HadeethEnc, got: ' + qc.source);
+check('checkHadithText preserves every field findHadithCitations extracted', async () => {
+  const detected = C.findHadithCitations('Sunan Abu Dawud, Book 3, Hadith 45.')[0];
+  const checked = (await C.checkHadithText('Sunan Abu Dawud, Book 3, Hadith 45.'))[0];
+  for (const k of ['collectionId', 'collection', 'number', 'book', 'raw']) assertEqual(checked[k], detected[k], k);
 });
 
-check('a deliberately fabricated, absurd quote does not get falsely "confirmed"', async () => {
-  const r = await C.checkHadithText('The Prophet said: "Eat seventeen purple grapes daily for wisdom" - Bukhari 9999.');
-  const qc = r[0].quoteCheck;
-  if (!qc) throw new Error('expected a quoteCheck to be attached');
-  if (qc.status === 'lookup_failed') throw new Error('network lookup failed - not a logic bug, but re-run: ' + qc.reason);
-  assertEqual(qc.status !== 'confirmed', true, 'a fabricated quote must never be reported as confirmed, regardless of what loosely-related results the search API happens to surface');
+check('regression: a quote is never paired across two quotations (window starting inside an earlier quote)', async () => {
+  // Found by the e2e suite: the old search cut a +/-250-character window
+  // around the citation; when that window began inside an earlier
+  // quotation, its closing mark paired with the next quotation's opening
+  // mark, and the prose between them was compared as "the quote".
+  const s8 = SAMPLES[7].text, s4 = SAMPLES[3].text;
+  const s4CiteAt = C.findHadithCitations(s4)[0].start;
+  const s8QuoteMid = s8.indexOf('"') + 10;
+  const gap = Math.max(1, s8QuoteMid + 250 - s8.length - s4CiteAt);
+  const text = s8 + ' '.repeat(gap) + s4;
+  const r = await C.checkHadithText(text, { lookup: recordedLookup() });
+  assertEqual(r.length, 2);
+  if (!/^Actions are but by intentions/.test(r[1].quotedPhrase)) throw new Error('S4 got the wrong quote: ' + r[1].quotedPhrase);
+  assertEqual(r[1].quote.verdict, 'worded_differently');
+  assertEqual(r[0].quote.verdict, 'not_in_hadith');
 });
 
-check('a hadith citation with no quoted text nearby gets no quoteCheck at all - never a fabricated verdict on nothing', async () => {
-  const r = await C.checkHadithText('This is discussed in Sahih Muslim, Hadith 45, with no quote given.');
-  assertEqual(r[0].quoteCheck, undefined);
-});
-
-check('verifyQuotedPhrase directly: Arabic quote is detected and searched in Arabic, not English', async () => {
-  const r = await C.verifyQuotedPhrase('إنما الأعمال بالنيات');
-  if (r.status === 'lookup_failed') throw new Error('network lookup failed - not a logic bug, but re-run: ' + r.reason);
-  if (!['confirmed', 'no_confident_match', 'no_match'].includes(r.status)) throw new Error('unexpected status: ' + r.status);
-});
-
-// Regression test for a real false positive found during manual QA (see
-// test/manual-check-hadith.js): this exact 15-word quote used to score 87%
-// overlap against Ka'b ibn Malik's completely unrelated story hadith,
-// because 13 of the 15 quoted words were ordinary stopwords ("are", "but",
-// "by", "and", "which", "he"...) that any sufficiently long English hadith
-// contains by coincidence - while the two words that actually carry the
-// quote's meaning, "actions" and "intentions", were NOT in that unrelated
-// text at all. Fixed by scoring only content words. This must never again
-// report "confirmed" against an unrelated hadith.
-check('stopword-heavy quote does not falsely "confirm" against an unrelated hadith', async () => {
-  const r = await C.verifyQuotedPhrase('Actions are but by intentions, and every man shall have only that which he intended.');
-  if (r.status === 'lookup_failed') throw new Error('network lookup failed - not a logic bug, but re-run: ' + r.reason);
-  assertEqual(r.status !== 'confirmed', true, 'a stopword-dominated overlap must never count as a confirmed match');
-});
-
-check('a quote with fewer than 2 content words is never confirmed, regardless of raw score', async () => {
-  const r = await C.verifyQuotedPhrase('the Prophet said');
-  if (r.status === 'lookup_failed') throw new Error('network lookup failed - not a logic bug, but re-run: ' + r.reason);
-  assertEqual(r.status, 'no_confident_match', 'too few content words to score reliably - must abstain, not guess');
+check('the nearest quote wins when two citations each have their own quote', async () => {
+  const text = 'He said "Cleanliness is half of faith." (Sahih Muslim 223). He also said "Search for the Night of Qadr in the odd nights." (Sahih al-Bukhari 2017)';
+  const r = await C.checkHadithText(text, { lookup: recordedLookup() });
+  if (!/Cleanliness/.test(r[0].quotedPhrase)) throw new Error('Muslim 223 got: ' + r[0].quotedPhrase);
+  if (!/Night of Qadr/.test(r[1].quotedPhrase)) throw new Error('Bukhari 2017 got: ' + r[1].quotedPhrase);
+  assertEqual(r[0].quote.verdict, 'matches');
 });
 
 // ---------------------------------------------------------------------------

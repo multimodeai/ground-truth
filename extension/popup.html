@@ -14,17 +14,27 @@
   .badge { border-radius: 6px; padding: 2px 6px; font-size: 10px; color: white; white-space: nowrap; }
   .arabic { direction: rtl; font-size: 14px; margin-top: 4px; line-height: 1.6; }
   .hint { color: #6B6B6B; font-size: 11px; margin-top: 10px; }
+  .setting { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; padding-top: 10px; border-top: 1px solid #E7E1D6; font-size: 11px; color: #4A4A4A; line-height: 1.45; }
+  .setting input { margin: 2px 0 0; flex: none; }
+  a { color: #3F6B52; }
 </style>
 </head>
 <body>
   <h1>Ground Truth</h1>
-  <p class="sub">Paste text to check Quran citations. Or right-click any selected text on a page and choose "Check with Ground Truth."</p>
+  <p class="sub">Paste text to check Quran and hadith citations. Or right-click any selected text on a page and choose "Check with Ground Truth."</p>
   <textarea id="input" rows="4" placeholder="Paste AI-generated text..."></textarea>
   <button id="check">Check citations</button>
   <div id="results"></div>
-  <div class="hint">Reference validity + Arabic exact-match only. Hadith checking not yet available.</div>
+  <label class="setting">
+    <input type="checkbox" id="hadith-online" checked>
+    <span>Check hadith references on Sunnah.com. Sends only the reference (for example "bukhari:1") to Ground Truth's lookup service, never the page text. When off, hadith results show a Sunnah.com link to check by hand. <a href="https://github.com/multimodeai/ground-truth/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">Privacy</a></span>
+  </label>
+  <div class="hint">Quran: reference validity and Arabic exact match, checked on your device. Hadith: does the number exist on Sunnah.com, and are quoted words in that hadith. No tafsir, no fiqh; grades only as Sunnah.com lists them, with the grader named.</div>
   <script src="quran-data.js"></script>
   <script src="checker.js"></script>
+  <script src="hadith-data.js"></script>
+  <script src="hadith-checker.js"></script>
+  <script src="hadith-view.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

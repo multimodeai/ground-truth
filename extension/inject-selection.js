@@ -1,9 +1,16 @@
 // Injected on demand via the right-click "Check with Ground Truth" context menu.
 // Works on ANY page, not just the known chat sites, since it only needs the
 // browser's own text selection, not a site-specific DOM structure.
+//
+// Quran citations are checked at once, locally. Hadith citations appear
+// below them a moment later: their references (only the references) go to
+// the lookup service through the background script, if the online check is
+// on.
 
 window.__groundTruthShowSelectionResult = function (text) {
   const results = window.GroundTruthChecker.checkText(text);
+  const H = window.GroundTruthHadithChecker;
+  const hadithCitations = H ? H.findHadithCitations(text) : [];
 
   const existing = document.getElementById('ground-truth-selection-panel');
   if (existing) existing.remove();
@@ -17,13 +24,13 @@ window.__groundTruthShowSelectionResult = function (text) {
     max-width: 360px; max-height: 70vh; overflow-y:auto;
   `;
 
-  if (!results.length) {
+  if (!results.length && !hadithCitations.length) {
     panel.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
         <strong style="font-size:13px;">Ground Truth</strong>
         <span id="ground-truth-sel-close" style="cursor:pointer; color:#999; font-size:16px;">&times;</span>
       </div>
-      <div style="font-size:12px; color:#AAA;">No Quran citation detected in the selected text.</div>`;
+      <div style="font-size:12px; color:#AAA;">No Quran or hadith citation detected in the selected text.</div>`;
   } else {
     const esc = window.GroundTruthChecker.escapeHtml;
     const rows = results.map(r => {
@@ -53,9 +60,18 @@ window.__groundTruthShowSelectionResult = function (text) {
         <strong style="font-size:13px;">Ground Truth</strong>
         <span id="ground-truth-sel-close" style="cursor:pointer; color:#999; font-size:16px;">&times;</span>
       </div>
-      ${rows}`;
+      ${rows}
+      ${hadithCitations.length ? '<div id="ground-truth-sel-hadith" style="font-size:12px; color:#AAA; border-top:1px solid #333; padding:10px 0;">Checking hadith references on Sunnah.com…</div>' : ''}`;
   }
 
   document.documentElement.appendChild(panel);
   document.getElementById('ground-truth-sel-close').onclick = () => panel.remove();
+
+  if (hadithCitations.length && window.GroundTruthHadithView) {
+    window.GroundTruthHadithView.check(text).then(hadithResults => {
+      const slot = panel.querySelector('#ground-truth-sel-hadith');
+      if (!slot) return;
+      window.GroundTruthHadithView.replaceWithHtml(slot, hadithResults.map(r => `<div class="ground-truth-sel-hadith-row" style="border-top:1px solid #333; padding:10px 0; font-size:12px;">${window.GroundTruthHadithView.renderHtml(r, 'dark')}</div>`).join(''));
+    });
+  }
 };

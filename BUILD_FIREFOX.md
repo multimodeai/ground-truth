@@ -44,18 +44,19 @@ archive.
   background model Firefox MV3 supports).
 - Adds a `browser_specific_settings.gecko` block: a stable extension id,
   `strict_min_version: "140.0"`, and `data_collection_permissions:
-  {"required": ["none"]}` - accurate, since this extension makes no network
-  request in its Quran-checking path (the full Quran text ships inside
-  `quran-data.js`) and ships no hadith-checking code in this build at all.
+  {"required": ["websiteContent"]}`. Quran checks make no network request
+  (the full Quran text ships inside `quran-data.js`), but the hadith
+  reference check, on by default, sends each hadith citation's reference
+  (for example `bukhari:1`), taken from the page, to Ground Truth's lookup
+  service. Nothing else leaves the browser; see `PRIVACY.md`.
 - Copies the following files unchanged, byte for byte, from `extension/`
   into `dist/firefox/`: `background.js`, `checker.js`, `content.js`,
+  `hadith-checker.js`, `hadith-data.js`, `hadith-view.js`,
   `inject-selection.js`, `popup.html`, `popup.js`, `quran-data.js`, and the
   four PNG icons referenced by the manifest.
 
-No other transformation happens. `background.js`, `content.js`, `popup.js`,
-and `inject-selection.js` in the shipped package are identical to the same
-files in this archive's `extension/` directory - diff them directly to
-confirm.
+No other transformation happens. Every JavaScript file in the shipped package is identical to the same file
+in this archive's `extension/` directory - diff them directly to confirm.
 
 ## Optional: linting the output
 

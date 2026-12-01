@@ -72,7 +72,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   try {
     await callApi((cb) => chrome.scripting.executeScript({
       target: { tabId: tab.id },
-      files: ['quran-data.js', 'checker.js', 'inject-selection.js'],
+      files: ['quran-data.js', 'checker.js', 'hadith-data.js', 'hadith-checker.js', 'hadith-view.js', 'inject-selection.js'],
     }, cb));
     await callApi((cb) => chrome.scripting.executeScript({
       target: { tabId: tab.id },
@@ -85,4 +85,65 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     // are out of scope by design.
     console.warn('Ground Truth: could not run on this page.', e);
   }
+});
+
+// ---------------------------------------------------------------------------
+// Hadith reference lookups
+//
+// The content script, the right-click panel and the popup send a list of
+// Sunnah.com references here ({type: 'ground-truth-hadith-lookup', refs:
+// ['bukhari:1', 'muslim:809 a']}); this asks Ground Truth's lookup service
+// and hands back what it says. Only references are accepted and sent: the
+// strict pattern below rejects anything else, so page text cannot be passed
+// through by mistake. The service answers with open CORS headers, so no
+// extra host permission is needed for it.
+//
+// Must match DEFAULT_LOOKUP_URL in mcp-server/lookup.js (a test checks).
+// ---------------------------------------------------------------------------
+const LOOKUP_SERVICE_URL = 'https://hadith-lookup.multimodeai.com';
+const LOOKUP_REF_RE = /^[a-z]{2,20}:\d{1,5}( [a-z])?$/;
+const LOOKUP_MAX_REFS = 20;
+const LOOKUP_TIMEOUT_MS = 8000;
+
+function readOnlineSetting() {
+  return new Promise((resolve) => {
+    try {
+      chrome.storage.local.get({ hadithOnlineCheck: true }, (items) => {
+        resolve(chrome.runtime.lastError ? true : items.hadithOnlineCheck !== false);
+      });
+    } catch (e) { resolve(true); }
+  });
+}
+
+async function lookupHadithRefs(refs) {
+  if (!Array.isArray(refs) || !refs.length || refs.length > LOOKUP_MAX_REFS || !refs.every((r) => typeof r === 'string' && LOOKUP_REF_RE.test(r))) {
+    throw new Error('not a list of hadith references.');
+  }
+  if (!(await readOnlineSetting())) throw new Error('the online hadith reference check is switched off.');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), LOOKUP_TIMEOUT_MS);
+  let res;
+  try {
+    res = await fetch(LOOKUP_SERVICE_URL + '/v1/refs?refs=' + refs.map(encodeURIComponent).join(','), {
+      method: 'GET',
+      credentials: 'omit',
+      headers: { Accept: 'application/json' },
+      signal: controller.signal,
+    });
+  } catch (e) {
+    throw new Error('the lookup service could not be reached.');
+  } finally {
+    clearTimeout(timer);
+  }
+  if (res.status === 429) throw new Error('the lookup service is busy; try again in a minute.');
+  if (!res.ok) throw new Error('the lookup service returned an error (HTTP ' + res.status + ').');
+  const body = await res.json();
+  if (!body || !Array.isArray(body.data) || !Array.isArray(body.missing)) throw new Error('the lookup service sent an unexpected answer.');
+  return { data: body.data, missing: body.missing };
+}
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (!message || message.type !== 'ground-truth-hadith-lookup') return false;
+  lookupHadithRefs(message.refs).then(sendResponse, (e) => sendResponse({ error: e && e.message ? e.message : 'the lookup failed.' }));
+  return true; // the answer comes asynchronously
 });

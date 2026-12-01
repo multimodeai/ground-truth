@@ -86,6 +86,36 @@ async function main() {
     return page;
   }
 
+  // Hadith pages: the same content script, plus the hadith engine files.
+  // The lookup service is stood in for by window.__groundTruthHadithLookup
+  // (see hadith-view.js), answering from Sunnah.com responses recorded for
+  // the tests - no live network. mode 'down' simulates the service being
+  // unreachable. Every reference the page asks for is recorded in
+  // window.__lookupCalls.
+  const SUNNAH_FIXTURE = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sunnah-refs.json'), 'utf8')).data;
+  async function installLookup(page, mode) {
+    await page.evaluate((records, mode) => {
+      const byRef = new Map(records.map(h => [h.collection + ':' + h.hadithNumber, h]));
+      window.__lookupCalls = [];
+      window.__groundTruthHadithLookup = async (refs) => {
+        window.__lookupCalls.push(...refs);
+        if (mode === 'down') throw new Error('the lookup service could not be reached.');
+        return { data: refs.filter(r => byRef.has(r)).map(r => byRef.get(r)), missing: refs.filter(r => !byRef.has(r)) };
+      };
+    }, SUNNAH_FIXTURE, mode || 'up');
+  }
+
+  async function newHadithPage(browser, html, mode, settleMs = 2600) {
+    const page = await browser.newPage();
+    await page.setContent(html);
+    await installLookup(page, mode);
+    for (const f of ['quran-data.js', 'checker.js', 'hadith-data.js', 'hadith-checker.js', 'hadith-view.js', 'content.js']) {
+      await page.addScriptTag({ path: path.join(EXT_DIR, f) });
+    }
+    await wait(settleMs); // first debounce, the lookup, then the second debounce
+    return page;
+  }
+
   async function getBadges(page, scopeSelector = 'body') {
     return page.$$eval(`${scopeSelector} .ground-truth-inline-badge`, els =>
       els.map(e => ({ text: e.textContent, key: e.dataset.groundTruthKey })));
@@ -196,7 +226,7 @@ async function main() {
       await page.click('#check');
       await wait(200);
       const emptyText = await page.$eval('#results', el => el.textContent);
-      ok('shows "No Quran citation detected" for ordinary text', /No Quran citation detected/.test(emptyText));
+      ok('shows "No Quran or hadith citation detected" for ordinary text', /No Quran or hadith citation detected/.test(emptyText));
 
       await page.close();
     } else {
@@ -477,7 +507,7 @@ async function main() {
       const noCiteCount = await page.$$eval('#ground-truth-selection-panel', els => els.length);
       panelText = await page.$eval('#ground-truth-selection-panel', el => el.textContent);
       ok('re-invoking again still yields exactly one panel', noCiteCount === 1);
-      ok('no-citation selection shows the correct empty state', /No Quran citation detected/.test(panelText));
+      ok('no-citation selection shows the correct empty state', /No Quran or hadith citation detected/.test(panelText));
 
       await page.close();
     }
@@ -564,6 +594,155 @@ async function main() {
 
       const badges = await getBadges(page, '#cite');
       ok('repeated hover-triggered mutations leave exactly one badge', badges.length === 1, `got ${badges.length}: ${JSON.stringify(badges)}`);
+      await page.close();
+    }
+
+    // -------------------------------------------------------------------
+    // 13. Hadith badges: one per verdict, from the recorded lookup.
+    // -------------------------------------------------------------------
+    console.log('\n[13] Hadith badges: found and matching, wrong collection, words from another hadith, other translation');
+    {
+      const html = `<!doctype html><html><body>
+        <p id="s1">Allah's Messenger said, "Search for the Night of Qadr in the odd nights of the last ten days of Ramadan." (Sahih al-Bukhari 2017)</p>
+        <p id="s7">The Prophet said, "The best among you are those who learn the Qur'an and teach it." (Sahih Muslim 5027)</p>
+        <p id="s8">The Prophet said, "Cleanliness is half of faith." (Sahih al-Bukhari 1)</p>
+        <p id="s4">The Prophet said, "Actions are but by intentions, and every man shall have only that which he intended." (Sahih al-Bukhari 1)</p>
+      </body></html>`;
+      const page = await newHadithPage(browser, html);
+      const b1 = await getBadges(page, '#s1');
+      const b7 = await getBadges(page, '#s7');
+      const b8 = await getBadges(page, '#s8');
+      const b4 = await getBadges(page, '#s4');
+      ok('correct citation with matching words gets ✓', b1.length === 1 && b1[0].text === '✓', JSON.stringify(b1));
+      ok('a Bukhari hadith cited as Muslim 5027 gets !', b7.length === 1 && b7[0].text === '!', JSON.stringify(b7));
+      ok('words from a different hadith get !', b8.length === 1 && b8[0].text === '!', JSON.stringify(b8));
+      ok('another English translation gets ? (compare), never !', b4.length === 1 && b4[0].text === '?', JSON.stringify(b4));
+      const calls = await page.evaluate(() => window.__lookupCalls);
+      ok('the lookup was sent references only, never page text', calls.length > 0 && calls.every(r => /^[a-z]+:\d+( [a-z])?$/.test(r)), JSON.stringify(calls));
+      ok('each reference is asked for once', calls.length === new Set(calls).size, JSON.stringify(calls));
+
+      const badge7 = await page.$('#s7 .ground-truth-inline-badge');
+      await badge7.click();
+      await wait(150);
+      const tip7 = await page.evaluate(() => {
+        const t = [...document.querySelectorAll('.ground-truth-ui')].find(el => el.style.position === 'fixed' && el.style.display === 'block');
+        return t ? { text: t.textContent, links: [...t.querySelectorAll('a')].map(a => ({ href: a.href, text: a.textContent, target: a.target, rel: a.rel })) } : null;
+      });
+      ok('tooltip says Sahih Muslim has no hadith 5027 on Sunnah.com', tip7 && /Sahih Muslim has no hadith numbered 5027 on Sunnah\.com/.test(tip7.text), tip7 && tip7.text);
+      ok('tooltip links Sunnah.com in a new tab, without referrer', tip7 && tip7.links.length === 1 && tip7.links[0].href === 'https://sunnah.com/muslim' && tip7.links[0].target === '_blank' && /noreferrer/.test(tip7.links[0].rel), JSON.stringify(tip7 && tip7.links));
+      await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'hadith-badges-tooltip.png'), fullPage: true });
+      const text1 = await reconstructText(page, '#s1');
+      ok('citation text is unchanged by the badge', /\(Sahih al-Bukhari 2017\)$/.test(text1), text1);
+      await page.close();
+    }
+
+    // -------------------------------------------------------------------
+    // 14. Lookup service down: ? badge, "unavailable", Open on Sunnah.com.
+    // -------------------------------------------------------------------
+    console.log('\n[14] Lookup service down: fallback badge and Sunnah.com link');
+    {
+      const page = await newHadithPage(browser, '<!doctype html><html><body><p id="c">This is in Sahih al-Bukhari 1.</p></body></html>', 'down');
+      const b = await getBadges(page, '#c');
+      ok('a ? badge, not ✓ and not !', b.length === 1 && b[0].text === '?', JSON.stringify(b));
+      await (await page.$('#c .ground-truth-inline-badge')).click();
+      await wait(150);
+      const tip = await page.evaluate(() => {
+        const t = [...document.querySelectorAll('.ground-truth-ui')].find(el => el.style.position === 'fixed' && el.style.display === 'block');
+        return t ? { text: t.textContent, href: (t.querySelector('a') || {}).href, link: (t.querySelector('a') || {}).textContent } : null;
+      });
+      ok('tooltip says the reference check is unavailable', tip && /Reference check unavailable/.test(tip.text), tip && tip.text);
+      ok('tooltip offers "Open on Sunnah.com" for the cited hadith', tip && tip.link === 'Open on Sunnah.com' && tip.href === 'https://sunnah.com/bukhari:1', JSON.stringify(tip));
+      await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'hadith-lookup-down.png'), fullPage: true });
+      await page.close();
+    }
+
+    // -------------------------------------------------------------------
+    // 15. No duplicate badges: Quran and hadith side by side, streamed
+    //     content, repeated passes.
+    // -------------------------------------------------------------------
+    console.log('\n[15] Quran and hadith badges together, no duplicates across passes');
+    {
+      const page = await newHadithPage(browser, '<!doctype html><html><body><div id="chat"><p id="c">Surah Al-Hadid 57:4 and Sunan Ibn Majah 224 and Sahih Muslim 809a.</p></div></body></html>');
+      await page.evaluate(() => {
+        const p = document.createElement('p');
+        p.textContent = 'More streamed text arrives below, with no citation.';
+        document.getElementById('chat').appendChild(p);
+      });
+      await wait(2600);
+      const badges = await getBadges(page, '#c');
+      ok('exactly three badges: one Quran, two hadith', badges.length === 3, JSON.stringify(badges));
+      ok('the Quran badge is still the Quran check', badges.some(b => /^57:4:/.test(b.key || '')), JSON.stringify(badges));
+      ok('Muslim 809a found as Sunnah.com\'s "809 a"', badges.some(b => /^h:muslim:809a:/.test(b.key || '') && b.text === '✓'), JSON.stringify(badges));
+      const text = await reconstructText(page, '#c');
+      ok('text unchanged', text === 'Surah Al-Hadid 57:4 and Sunan Ibn Majah 224 and Sahih Muslim 809a.', text);
+      await page.close();
+    }
+
+    // -------------------------------------------------------------------
+    // 16. Grade shown with its grader, never as the verdict.
+    // -------------------------------------------------------------------
+    console.log('\n[16] Grade shown with the grader named, badge still about the citation');
+    {
+      const page = await newHadithPage(browser, '<!doctype html><html><body><p id="c">The Prophet said, "Seeking knowledge is a duty upon every Muslim." (Sunan Ibn Majah 224)</p></body></html>');
+      const b = await getBadges(page, '#c');
+      ok('the citation and quote check out, so ✓ despite a weak-chain grade', b.length === 1 && b[0].text === '✓', JSON.stringify(b));
+      const badge = await page.$('#c .ground-truth-inline-badge');
+      await badge.hover();
+      await wait(150);
+      const tipText = await page.evaluate(() => {
+        const t = [...document.querySelectorAll('.ground-truth-ui')].find(el => el.style.position === 'fixed' && el.style.display === 'block');
+        return t ? t.textContent : '';
+      });
+      ok("grade quoted with the grader's name", /Grade \(Darussalam\): Chain is Da'if Jaddan \(very weak\)/.test(tipText), tipText);
+      ok('with the note that Ground Truth does not grade hadith', /Ground Truth does not grade hadith/.test(tipText), tipText);
+      await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'hadith-grade-tooltip.png'), fullPage: true });
+      await page.close();
+    }
+
+    // -------------------------------------------------------------------
+    // 17. Right-click panel and popup with hadith citations.
+    // -------------------------------------------------------------------
+    console.log('\n[17] Right-click panel and popup show hadith results');
+    {
+      const page = await browser.newPage();
+      await page.setContent('<!doctype html><html><body><p>host page</p></body></html>');
+      await installLookup(page, 'up');
+      for (const f of ['quran-data.js', 'checker.js', 'hadith-data.js', 'hadith-checker.js', 'hadith-view.js', 'inject-selection.js']) {
+        await page.addScriptTag({ path: path.join(EXT_DIR, f) });
+      }
+      await page.evaluate((t) => window.__groundTruthShowSelectionResult(t), 'Quran 2:290 is fake. Sahih al-Bukhari 9999 is made up.');
+      await wait(400);
+      const panelText = await page.$eval('#ground-truth-selection-panel', el => el.textContent);
+      ok('panel shows the Quran result', /2:290/.test(panelText) && /INVALID/.test(panelText));
+      ok('panel shows the hadith result', /Sahih al-Bukhari has no hadith numbered 9999 on Sunnah\.com/.test(panelText), panelText);
+      await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'selection-panel-hadith.png'), fullPage: true });
+      await page.close();
+    }
+    if (extensionId) {
+      // The real popup, through the real background script. The lookup
+      // service may or may not be reachable from this machine; either way
+      // the popup must show a hadith row with a Sunnah.com link and must
+      // never show a "confirmed" verdict.
+      const page = await browser.newPage();
+      await page.goto(`chrome-extension://${extensionId}/popup.html`, { waitUntil: 'networkidle0' });
+      const toggle = await page.$eval('#hadith-online', el => el.checked);
+      ok('popup: the online hadith check is on by default', toggle === true);
+      await page.type('#input', 'This is in Sahih al-Bukhari 1.');
+      await page.click('#check');
+      await page.waitForSelector('.hadith-row', { timeout: 15000 }).catch(() => null);
+      const rowText = await page.$eval('#results', el => el.textContent);
+      const href = await page.$eval('#results .hadith-row a', a => a.href).catch(() => null);
+      ok('popup: a hadith row with a Sunnah.com link', href === 'https://sunnah.com/bukhari:1', `${href} | ${rowText}`);
+      ok('popup: verdict is found or a plain "unavailable", never "confirmed"', /REFERENCE (FOUND|CHECK UNAVAILABLE)/.test(rowText) && !/confirmed/i.test(rowText), rowText);
+
+      await page.click('#hadith-online');
+      await wait(200);
+      await page.click('#check');
+      await page.waitForSelector('.hadith-row', { timeout: 5000 }).catch(() => null);
+      const offText = await page.$eval('#results', el => el.textContent);
+      ok('popup: switched off, the reference is not checked and says so', /NOT CHECKED \(ONLINE CHECK OFF\)/.test(offText), offText);
+      await page.screenshot({ path: path.join(SCREENSHOT_DIR, 'popup-hadith.png'), fullPage: true });
+      await page.click('#hadith-online'); // leave the default on
       await page.close();
     }
   } finally {

@@ -1,0 +1,34 @@
+# Cloudflare Worker config for Ground Truth's hadith lookup service.
+# Deploy steps are in README.md in this folder. Nothing here is secret: the
+# Sunnah.com API key is set separately with `npx wrangler secret put SUNNAH_API_KEY`.
+name = "ground-truth-hadith-lookup"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# Must match DEFAULT_LOOKUP_URL in mcp-server/lookup.js and LOOKUP_SERVICE_URL
+# in extension/background.js. Needs the multimodeai.com zone on this
+# Cloudflare account; if the service runs elsewhere, change all three.
+routes = [
+  { pattern = "hadith-lookup.multimodeai.com", custom_domain = true }
+]
+
+# No request logs: Workers Logs and traces stay off, and nothing in
+# src/index.js writes a log line. Do not add a Logpush job for this Worker.
+[observability]
+enabled = false
+
+# The cache of Sunnah.com answers. Create it once and paste the id here:
+#   npx wrangler kv namespace create HADITH_CACHE
+[[kv_namespaces]]
+binding = "HADITH_CACHE"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# Per-address rate limit: 30 requests a minute (each request is at most 20
+# references). namespace_id is any number unique on the account.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "7301"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60

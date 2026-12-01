@@ -1,0 +1,12 @@
+{
+  "name": "ground-truth-hadith-lookup",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloudflare Worker that answers Sunnah.com hadith reference lookups for Ground Truth, holding the API key server-side.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/worker.test.js",
+    "deploy": "npx wrangler@4 deploy"
+  },
+  "license": "SEE LICENSE IN ../LICENSE"
+}

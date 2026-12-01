@@ -2,7 +2,7 @@
 
 Checks whether an AI actually got your Quran or hadith citation right: does the reference exist, and does any quoted text match the real source. The name is a wink at the machine-learning term for the verified-correct answer - the discipline underneath it is tabayyun (Quran 49:6): verify the claim, especially the confident one.
 
-![Ground Truth graphical abstract: an AI response is checked against Tanzil (Quran) and HadeethEnc (hadith wording), producing an inline verdict](docs/graphical-abstract.png)
+![Ground Truth graphical abstract: an AI response's citations are checked against the source texts, producing an inline verdict](docs/graphical-abstract.png)
 
 **Status:** early working prototype (check `extension/manifest.json` for the current version - status notes here go stale fast, the manifest doesn't). Live on the Chrome Web Store - see Usage below.
 
@@ -10,44 +10,59 @@ Checks whether an AI actually got your Quran or hadith citation right: does the 
 
 **Browser extension - live on the Chrome Web Store:** [chromewebstore.google.com/detail/ground-truth/dfbjdoiolknmobgaklkhcnbimipdjlof](https://chromewebstore.google.com/detail/ground-truth/dfbjdoiolknmobgaklkhcnbimipdjlof). Prefer to run from source instead? Load it unpacked (takes under a minute, no build step): clone this repo, go to `chrome://extensions`, toggle Developer mode on, click "Load unpacked," select this repo's `extension/` folder. Full instructions and the current file list are in `extension/README.md`.
 
-**MCP server - already live on npm today**, no waiting: `npx -y @hududed/ground-truth-mcp`, or add it to Claude Desktop/Claude Code per `mcp-server/README.md`. This is the fastest way to try the citation checks right now, extension or not.
+**Command line - the recommended route for AI agents and scripts.** One command, plain results, no MCP setup and no tool schemas sitting in the agent's context:
+
+```bash
+npx -y @hududed/ground-truth-mcp check "The Prophet said, \"Cleanliness is half of faith.\" (Sahih al-Bukhari 1)"
+echo "$ANSWER" | npx -y @hududed/ground-truth-mcp check --json
+```
+
+Exit code 1 means at least one citation has a problem, so an agent or a script can act on it directly. Installed globally (`npm i -g @hududed/ground-truth-mcp`), the command is `ground-truth check "..."`. All options: `mcp-server/README.md`.
+
+**MCP server** - the same checks as MCP tools, for clients that prefer them: `npx -y @hududed/ground-truth-mcp`, or add it to Claude Desktop/Claude Code per `mcp-server/README.md`. It is a thin wrapper over the same engine as the command line.
 
 ## What it does
 
-- **Reference validity** - catches citations that don't exist (e.g. "Quran 2:290" when Al-Baqarah only has 286 ayat).
-- **Arabic exact-match** - if Arabic text is quoted alongside a Quran citation, diffs it (diacritic-insensitive) against the real Tanzil Uthmani text.
-- **Hadith wording check** - if a hadith's wording is quoted nearby, checks that exact phrase against HadeethEnc's public Hadith Encyclopedia (a real, live lookup - the one network call this project makes, see `PRIVACY.md`).
-- **Does not** yet confirm a specific hadith collection+number reference (e.g. "is this really Bukhari #1234") - that needs sunnah.com/dorar.net access, not yet granted. Does not judge tafsir or fiqh, does not auto-score an English paraphrase (no single translation is canonical, so that would be a fabricated judgment).
+- **Quran reference validity** - catches citations that don't exist (e.g. "Quran 2:290" when Al-Baqarah only has 286 ayat). Fully on your device.
+- **Quran Arabic exact-match** - if Arabic text is quoted alongside a Quran citation, diffs it (diacritic-insensitive) against the real Tanzil Uthmani text. Fully on your device.
+- **Hadith reference check, on Sunnah.com** - does "Sahih Muslim 5027" exist? Checked against Sunnah.com's numbering for the six books plus Al-Adab al-Mufrad, Riyad as-Salihin and Bulugh al-Maram. Handles Sunnah.com's lettered numbers ("Muslim 809a" is their "809 a"). Every hadith result links to Sunnah.com.
+- **Hadith wording check, against the cited hadith** - if the hadith's words are quoted nearby, they are compared with the text Sunnah.com holds for *that* hadith: Arabic word by word (showing the changed word), English as one translation among several ("worded differently, compare" is never treated as an error).
+- **Grades, only with the grader named** - where Sunnah.com lists a grade by a named scholar (for example Darussalam or al-Albani), it is shown in their words: "Grade (Darussalam): Chain is Da'if Jaddan (very weak)". A grade with no named grader is not shown, and no verdict depends on a grade.
+- **HadeethEnc hint (command line and MCP only)** - when quoted words do not match the cited hadith, HadeethEnc's public encyclopedia can suggest where they come from. Labelled as a hint, never as confirmation.
+- **What gets sent:** Quran checks send nothing. A hadith check sends only the reference (for example `bukhari:1`) to Ground Truth's lookup service, never the page text or the quote; see `PRIVACY.md`. If the service cannot be reached, the result says so and gives an "Open on Sunnah.com" link.
+- **Does not** judge tafsir or fiqh, does not grade hadith itself, does not auto-score an English paraphrase as correct (no single translation is canonical, so that would be a fabricated judgment).
 
 ## Roadmap
 
-v1 ships two checks today, both already working in the extension: does the Quran reference actually exist, and does any quoted Arabic match the real text.
+Working today: Quran reference and Arabic checks (on device), and hadith reference and wording checks against Sunnah.com through a small lookup service Ground Truth runs, so no user needs a Sunnah.com key.
 
-Hadith checking is half-built: if a hadith's wording is quoted, that phrase gets checked live against HadeethEnc's public encyclopedia today. What's still missing is confirming a specific collection-and-number reference (is this really Bukhari's hadith #1234) - that needs sunnah.com/dorar.net's own numbering data, which access has been requested for but not yet granted.
+Next: more collections (each needs its Sunnah.com numbering tested first: Muwatta Malik and An-Nawawi's 40 do not match plain numbers), and a numbers-only list of valid references shipped in the extension so the existence check can run on the device, if Sunnah.com agrees to that.
 
-Past that, everything sits in v2+, and it's gated behind something no amount of engineering can substitute for: hasan/da'if grading nuance, fiqh rulings, tafsir or interpretation, isnad/rijal chain authentication, and fatwa-humility scoring all require a named, qualified scholar to review and sign off on the specific items before any of it ships. That's not caution for its own sake. A citation checker that quietly starts grading hadith authenticity or weighing in on fiqh stops being a citation checker - it becomes an accidental claim to religious authority, without anyone deciding that on purpose. v1 sidesteps this entirely by only diffing against sources everyone already treats as canonical. v2 doesn't get to skip the same discipline just because it's harder to build around.
+Past that, everything sits in v2+, and it's gated behind something no amount of engineering can substitute for: Ground Truth's own judgment on hadith authenticity, fiqh rulings, tafsir or interpretation, isnad/rijal chain authentication, and fatwa-humility scoring all require a named, qualified scholar to review and sign off on the specific items before any of it ships. That's not caution for its own sake. A citation checker that quietly starts grading hadith authenticity or weighing in on fiqh stops being a citation checker - it becomes an accidental claim to religious authority, without anyone deciding that on purpose. Quoting a named scholar's published grade, attributed to them, is reporting what the source says; issuing one would be something else entirely.
 
 Scholars and engineers: see Contribute below.
 
 ## Structure
 
-- `extension/` - the actual product: a Chromium browser extension (Manifest V3). Auto-scans ChatGPT, Claude, Gemini, Grok, Google AI Mode, Perplexity, and Meta AI, inserting a small inline `✓`/`?`/`!` marker directly next to each citation. Also works via right-click "Check with Ground Truth" on any selected text, on any page. See `extension/README.md` to load it.
-- `mcp-server/` - the same checking engine (`extension/checker.js`, reused directly) exposed as an MCP tool for Claude Desktop, Claude Code, Cursor, and other MCP-compatible clients - a different audience than the browser extension: an AI agent can call this to self-check its own citation before ever showing it to a human. See `mcp-server/README.md`.
-- `test/checker.test.js` / `test/hadith-checker.test.js` - the primary, deterministic regression suites (zero dependencies beyond a real network call for the live hadith-wording checks). `test/e2e.js` - a real-Chromium automated test suite (via Puppeteer, dev-only) that drives the actual popup and content-script logic against a real unpacked build. `test/manual-check-hadith.js` - ad-hoc manual QA: paste any real text and see exactly what the hadith checker reports, no MCP client needed.
+- `extension/` - the actual product: a Chromium browser extension (Manifest V3), with a Firefox build (`tools/build-firefox.js`, see `BUILD_FIREFOX.md`). Auto-scans ChatGPT, Claude, Gemini, Grok, Google AI Mode, Perplexity, and Meta AI, inserting a small inline `✓`/`?`/`!` marker directly next to each citation. Also works via right-click "Check with Ground Truth" on any selected text, on any page. See `extension/README.md` to load it.
+- `extension/checker.js` (Quran) and `extension/hadith-checker.js` (hadith) - the one checking engine. The extension, the command line and the MCP server all run these same files.
+- `mcp-server/` - the npm package `@hududed/ground-truth-mcp`: the command-line checker (`cli.js`) and the MCP server (`server.js`), both thin layers over `engine.js`, which loads the extension's engine files. See `mcp-server/README.md`.
+- `lookup-service/` - the small Cloudflare Worker that answers hadith reference lookups. It holds the Sunnah.com API key as a secret, keeps its own copy refreshed every 30 days, answers at most 20 references per request, rate-limits each address and keeps no request logs. See `lookup-service/README.md`.
+- `test/` - `checker.test.js` / `hadith-checker.test.js` are the primary, deterministic regression suites, fully offline (hadith tests use recorded Sunnah.com and HadeethEnc responses in `test/fixtures/`). `background.test.js` simulates both Chrome's and Firefox's extension APIs. `e2e.js` is a real-Chromium suite (via Puppeteer, dev-only) that drives the actual popup and content-script logic against a real unpacked build.
 - `SECURITY.md` - the security posture, including a real finding from self-auditing (an XSS gap, found and fixed) rather than just a list of asserted good properties.
 - `CONTRIBUTING.md` + `.github/ISSUE_TEMPLATE/edge-case.yml` - how anyone (no coding required) reports a real AI-citation failure, what an automated pass can safely do on its own, and the one governance line that never moves (no fix merges without a human, and hadith/fiqh/tafsir reports get escalated to a scholar, never auto-fixed).
 - `data/` - the raw, verified Tanzil Uthmani source text and the processed/compact JSON derived from it, kept for provenance and reproducibility.
 
 ## The hard boundary
 
-No hadith grading, no fiqh ruling, no tafsir, and no fatwa-humility scoring gets built or shipped without a named, qualified scholar reviewing and signing off on the specific items in writing, first, every time. This project generates zero new religious ground truth on its own; it only checks against sources that are already public and already authoritative (Tanzil for Quran text; HadeethEnc's public encyclopedia for hadith wording; sunnah.com/dorar.net, access requested but not yet granted, for hadith collection+number verification).
+No hadith grading of Ground Truth's own, no fiqh ruling, no tafsir, and no fatwa-humility scoring gets built or shipped without a named, qualified scholar reviewing and signing off on the specific items in writing, first, every time. This project generates zero new religious ground truth on its own; it only checks against sources that are already public and already authoritative (Tanzil for Quran text; Sunnah.com for hadith numbering, text and the grades its named scholars gave; HadeethEnc's public encyclopedia as a wording hint).
 
 ## Contribute
 
 Two kinds of outside help are genuinely invited here, not just tolerated:
 
-- **A qualified scholar**, willing to spend even an hour sanity-checking a small, narrow batch of items (does this exist, is this grading accurate - not a fatwa). This is the single most useful thing anyone could hand this project right now - it's the actual gate between v1 and any real v2 work (hadith grading, fiqh, tafsir - see The hard boundary above).
-- **An engineer**, to help wire up the sunnah.com/dorar.net integration, extend citation-format coverage, or work through the edge-case queue.
+- **A qualified scholar**, willing to spend even an hour sanity-checking a small, narrow batch of items (does this exist, is this grading accurate - not a fatwa). This is the single most useful thing anyone could hand this project right now - it's the actual gate between v1 and any real v2 work (see The hard boundary above).
+- **An engineer**, to test and map more collections' numbering on Sunnah.com, extend citation-format coverage, or work through the edge-case queue.
 
 Found a real case where an AI got a citation wrong (or right, in a way this tool got wrong)? See `CONTRIBUTING.md` - it's a GitHub issue, no coding required. Not on GitHub, or you'd rather just email a real person: **support@multimodeai.com**.
 
@@ -56,3 +71,5 @@ Found a real case where an AI got a citation wrong (or right, in a way this tool
 This project's own code is licensed under FSL-1.1-MIT (see `LICENSE`) - free to use, modify, and redistribute for any purpose other than launching a directly competing commercial product or service, converting automatically to plain MIT two years after each version is released.
 
 `extension/quran-data.js` and `data/tanzil-uthmani-raw.txt` are the Tanzil Project's Uthmani Quran text, Creative Commons Attribution 3.0, unrelated to the above - redistributed here per Tanzil's own terms: verbatim, unaltered, with attribution.
+
+Hadith text and grades shown at check time come from [Sunnah.com](https://sunnah.com) (English translations belong to their publishers) and are fetched one hadith at a time, with a link back; none of it is bundled in the extension or the npm package. `test/fixtures/` holds a handful of recorded responses from Sunnah.com and HadeethEnc for offline tests only.
