@@ -611,6 +611,36 @@ check('the nearest quote wins when two citations each have their own quote', asy
   assertEqual(r[0].quote.verdict, 'matches');
 });
 
+check('regression: a citation followed by its own quote is not judged by the previous citation\'s quote', async () => {
+  // Found in review: each citation took whichever quote was nearest, so
+  // "Sahih Muslim 809a", sitting right after Bukhari 2017's quote, was
+  // compared with that quote and flagged "WORDS NOT IN THIS HADITH". The
+  // quoted words are Sunnah.com's own for each hadith (SAMPLES S2 and S3).
+  const q2017 = '"Search for the Night of Qadr in the odd nights of the last ten days of Ramadan."';
+  const q809 = '"If anyone learns by heart the first ten verses of the Surah al-Kahf, he will be protected from the Dajjal."';
+  for (const text of [
+    'In Sahih al-Bukhari 2017, the Prophet said: ' + q2017 + 'In Sahih Muslim 809a, the Prophet said: ' + q809,
+    'Sahih al-Bukhari 2017 - ' + q2017 + '\nSahih Muslim 809a - ' + q809,
+  ]) {
+    const r = await C.checkHadithText(text, { lookup: recordedLookup() });
+    assertEqual(r.length, 2);
+    assertEqual(r[0].quote.verdict, 'matches', 'Bukhari 2017');
+    assertEqual(r[1].quote.verdict, 'matches', 'Muslim 809a compared with: ' + r[1].quotedPhrase);
+    assertEqual(r[1].verdict, 'ok');
+    if (!/first ten verses/.test(r[1].quotedPhrase)) throw new Error('Muslim 809a got: ' + r[1].quotedPhrase);
+  }
+});
+
+check('a quote still counts against its citation when no nearby quote fits it better', async () => {
+  // Words from other hadiths on both sides of Bukhari 2017 (Muslim 223's and
+  // Bukhari 1's): neither is in Bukhari 2017, so the nearest one is reported.
+  const text = 'He said "Cleanliness is half of faith, and praise fills the scale." (Sahih al-Bukhari 2017) Later he said "Actions are but by intentions, and every man shall have what he intended."';
+  const r = await C.checkHadithText(text, { lookup: recordedLookup() });
+  assertEqual(r[0].quote.verdict, 'not_in_hadith');
+  assertEqual(r[0].verdict, 'problem');
+  if (!/Cleanliness/.test(r[0].quotedPhrase)) throw new Error('expected the nearest quote, got: ' + r[0].quotedPhrase);
+});
+
 // ---------------------------------------------------------------------------
 // 7. Input-size guard (mirrors checker.js's MAX_TEXT_LENGTH discipline - the
 // MCP server will eventually call findHadithCitations directly with

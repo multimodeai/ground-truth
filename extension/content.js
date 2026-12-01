@@ -151,10 +151,12 @@
   }
 
   // What the lookup service said, per reference, for the life of the page:
-  // ref -> { record } or { missing: true }. Each reference is asked for once;
-  // one the service did not answer counts as a failed lookup, asked again
-  // only after HADITH_RETRY_MS.
+  // ref -> { record } or { missing: true }. Each reference is asked for once.
+  // A reference the service answered neither way waits in hadithUnanswered
+  // until its own retry time; a lookup that fails outright holds back every
+  // request until hadithRetryAt.
   const hadithAnswers = new Map();
+  const hadithUnanswered = new Map(); // ref -> when it may be asked again
   const hadithPending = new Set();
   let hadithLookupError = null; // set when the last lookup failed
   let hadithRetryAt = 0; // after a failure, wait before asking again
@@ -168,6 +170,7 @@
         if (area === 'local' && changes[window.GroundTruthHadithView.SETTING_KEY]) {
           hadithOnline = changes[window.GroundTruthHadithView.SETTING_KEY].newValue !== false;
           hadithRetryAt = 0;
+          hadithUnanswered.clear();
           scheduleAnnotate();
         }
       });
@@ -182,8 +185,9 @@
     Promise.all(chunks.map(chunk => window.GroundTruthHadithView.lookup(chunk).then(res => {
       for (const rec of res.data) hadithAnswers.set(rec.collection + ':' + rec.hadithNumber, { record: rec });
       for (const ref of res.missing) hadithAnswers.set(ref, { missing: true });
-      if (chunk.some(r => !hadithAnswers.has(r))) throw new Error('the lookup service could not check this reference right now.');
-    }).catch(e => {
+      const retryAt = Date.now() + HADITH_RETRY_MS;
+      for (const r of chunk) if (!hadithAnswers.has(r)) hadithUnanswered.set(r, retryAt);
+    }, e => {
       hadithLookupError = e && e.message ? e.message : 'the lookup failed.';
       hadithRetryAt = Date.now() + HADITH_RETRY_MS;
     }))).then(() => {
@@ -211,8 +215,9 @@
     if (!citations.length) return;
 
     if (hadithOnline) {
-      const needed = [...new Set(citations.flatMap(H.referenceCandidates))].filter(r => !hadithAnswers.has(r) && !hadithPending.has(r));
-      if (needed.length && Date.now() >= hadithRetryAt) {
+      const now = Date.now();
+      const needed = [...new Set(citations.flatMap(H.referenceCandidates))].filter(r => !hadithAnswers.has(r) && !hadithPending.has(r) && !(hadithUnanswered.get(r) > now));
+      if (needed.length && now >= hadithRetryAt) {
         hadithLookupError = null;
         requestHadithRefs(needed);
       }
@@ -225,10 +230,10 @@
       // Still waiting for the lookup: badge it once the answer is in.
       if (state.status === 'ok' && refs.some(r => hadithPending.has(r))) continue;
       let cState = state;
-      if (state.status === 'ok' && refs.some(r => !hadithAnswers.has(r))) {
+      if (state.status === 'ok' && refs.some(r => !hadithAnswers.has(r) && !hadithUnanswered.has(r))) {
         cState = { status: 'unavailable', reason: hadithLookupError || 'the lookup service could not be reached.' };
       }
-      const result = H.buildHadithResult(c, full, cState);
+      const result = H.buildHadithResult(c, full, cState, citations);
       const stateKey = result.reference.status + ':' + result.verdict + ':' + (result.quote ? result.quote.verdict : '');
       const target = findNodeForOffset(map, c.end);
       if (!target) continue;

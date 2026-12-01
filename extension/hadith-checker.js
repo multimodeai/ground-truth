@@ -435,10 +435,9 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
     return normalizeWords(s).filter(w => !ENGLISH_STOPWORDS.has(w) && !HADITH_BOILERPLATE_WORDS.has(w));
   }
 
-  // Looks for a quoted phrase (straight or curly double quotes, or
-  // guillemets) near a citation and returns the one closest to it, so a
-  // quote that belongs to a neighbouring citation is not picked just because
-  // it comes first.
+  // Looks for quoted phrases (straight or curly double quotes, or
+  // guillemets) within QUOTE_SPAN characters of a citation: the nearest one
+  // before it and the nearest one after it, nearest first.
   //
   // Quotes are paired by scanning from the START of the text, never from a
   // window cut out around the citation: a window that begins inside one
@@ -447,25 +446,66 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
   // in the e2e suite with two hadith citations a paragraph apart). The scan
   // is cached for the last text, since every citation in it asks again.
   const QUOTE_RE = /[“"«]([^”"«»“]{15,400})[”"»]/g;
-  let quoteCache = { text: null, quotes: [] };
+  const QUOTE_SPAN = 250;
+  let quoteCache = { text: null, quotes: [], near: new Map() };
   function quotesIn(text) {
     if (quoteCache.text === text) return quoteCache.quotes;
     const quotes = [];
     let m;
     QUOTE_RE.lastIndex = 0;
     while ((m = QUOTE_RE.exec(text))) quotes.push({ start: m.index, end: m.index + m[0].length, text: m[1].trim() });
-    quoteCache = { text, quotes };
+    quoteCache = { text, quotes, near: new Map() };
     return quotes;
   }
 
-  function findQuotedPhraseNear(text, citation, span) {
-    let best = null, bestDist = Infinity;
-    for (const q of quotesIn(text)) {
+  function quotesNear(text, citation) {
+    const quotes = quotesIn(text);
+    const key = citation.start + ':' + citation.end;
+    if (quoteCache.near.has(key)) return quoteCache.near.get(key);
+    let before = null, after = null;
+    for (const q of quotes) {
       if (q.start < citation.end && q.end > citation.start) continue; // the citation itself sits inside this span
-      const dist = q.end <= citation.start ? citation.start - q.end : q.start - citation.end;
-      if (dist <= span && dist < bestDist) { bestDist = dist; best = q.text; }
+      if (q.end <= citation.start) {
+        const dist = citation.start - q.end;
+        if (dist <= QUOTE_SPAN && (!before || dist < before.dist)) before = { ...q, dist };
+      } else {
+        const dist = q.start - citation.end;
+        if (dist <= QUOTE_SPAN && (!after || dist < after.dist)) after = { ...q, dist };
+      }
     }
-    return best;
+    const near = [before, after].filter(Boolean).sort((a, b) => a.dist - b.dist);
+    quoteCache.near.set(key, near);
+    return near;
+  }
+
+  // A quote between two citations can belong to either ("Q1" (Bukhari 1).
+  // In Muslim 2 he said: "Q2"), and distance alone guesses wrong when the
+  // citation comes first. So a quote belongs to the citation whose hadith it
+  // fits better (QUOTE_FIT), and to the nearer one on a tie; a citation whose
+  // hadith is not known (not found, not checked) fits nothing.
+  const QUOTE_FIT = { matches: 4, worded_differently: 3, arabic_differs: 2, too_short: 1, no_source_text: 1, not_in_hadith: 0 };
+
+  function recordFor(c, lookup) {
+    if (!lookup || lookup.status !== 'ok') return null;
+    for (const ref of referenceCandidates(c)) if (lookup.records.has(ref)) return lookup.records.get(ref);
+    return null;
+  }
+
+  function quoteFit(q, c, lookup) {
+    const rec = recordFor(c, lookup);
+    return rec ? QUOTE_FIT[compareQuote(q.text, rec, '').verdict] : -1;
+  }
+
+  function ownsQuote(q, c, text, citations, lookup) {
+    const mine = quoteFit(q, c, lookup);
+    for (const o of citations) {
+      if (o.start === c.start) continue;
+      const theirs = quotesNear(text, o).find(x => x.start === q.start);
+      if (!theirs) continue;
+      const other = quoteFit(q, o, lookup);
+      if (other > mine || (other === mine && theirs.dist < q.dist)) return false;
+    }
+    return true;
   }
 
   // ---------------------------------------------------------------------
@@ -699,7 +739,10 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
   //   { status: 'off', reason }           the user switched online checks off
   // A ref that is in neither `records` nor `missing` (for example a batch
   // that failed while others succeeded) counts as unavailable.
-  function buildHadithResult(c, text, lookup) {
+  // `citations` is every citation found in `text`, so a quote that belongs to
+  // a neighbour is recognised (see ownsQuote). The nearest quote the
+  // citation owns is the one compared.
+  function buildHadithResult(c, text, lookup, citations) {
     const label = c.collectionTitle + ' ' + c.number + (c.subLetter || '');
     const result = {
       ...c,
@@ -709,8 +752,8 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
       grades: [],
       verdict: 'unknown',
     };
-    const quoteText = findQuotedPhraseNear(text, c, 250);
-    if (quoteText) result.quotedPhrase = quoteText;
+    const quote = quotesNear(text, c).find(q => ownsQuote(q, c, text, citations || [c], lookup));
+    if (quote) result.quotedPhrase = quote.text;
 
     if (c.numbering === 'usc-msa') {
       result.reference = { status: 'not_checkable', source: null,
@@ -769,8 +812,8 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
     result.grades = gradesFor(rec);
     result.verdict = 'ok';
 
-    if (quoteText) {
-      result.quote = { text: quoteText, ...compareQuote(quoteText, rec, foundLabel) };
+    if (quote) {
+      result.quote = { text: quote.text, ...compareQuote(quote.text, rec, foundLabel) };
       const v = result.quote.verdict;
       if (v === 'not_in_hadith' || v === 'arabic_differs') result.verdict = 'problem';
       else if (v === 'worded_differently') result.verdict = 'unknown';
@@ -805,8 +848,6 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
   // Shared by every caller.
   //   options.lookup      async (refs: string[]) => ({ data, missing }); omit
   //                       for no reference check.
-  //   options.lookupState a ready-made lookup state (the extension's cache);
-  //                       used instead of options.lookup.
   //   options.offReason   when set and no lookup is given, the reference
   //                       check reports "off" with this reason.
   //   options.hadeethEnc  true to add the HadeethEnc hint where useful
@@ -818,12 +859,11 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
     const citations = findHadithCitations(text);
     if (!citations.length) return [];
     let lookup;
-    if (opts.lookupState) lookup = opts.lookupState;
-    else if (typeof opts.lookup === 'function') lookup = await runLookup(citations, opts.lookup);
+    if (typeof opts.lookup === 'function') lookup = await runLookup(citations, opts.lookup);
     else if (opts.offReason) lookup = { status: 'off', reason: opts.offReason };
-    else lookup = { status: 'unavailable', reason: opts.unavailableReason || 'no reference lookup is configured.' };
+    else lookup = { status: 'unavailable', reason: 'no reference lookup is configured.' };
 
-    const results = citations.map(c => buildHadithResult(c, text, lookup));
+    const results = citations.map(c => buildHadithResult(c, text, lookup, citations));
     if (opts.hadeethEnc) {
       for (const r of results) {
         if (!r.quotedPhrase) continue;

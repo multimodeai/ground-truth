@@ -8,5 +8,8 @@
     "test": "node --test test/worker.test.js",
     "deploy": "npx wrangler@4 deploy"
   },
+  "engines": {
+    "node": ">=22.13"
+  },
   "license": "SEE LICENSE IN ../LICENSE"
 }

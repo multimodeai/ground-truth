@@ -91,9 +91,9 @@ async function main() {
   // (see hadith-view.js), answering from Sunnah.com responses recorded for
   // the tests - no live network. mode 'down' simulates the service being
   // unreachable; mode 'unanswered' simulates the service answering with
-  // neither "found" nor "missing" for a reference (Sunnah.com unreachable
-  // behind it). Every reference the page asks for is recorded in
-  // window.__lookupCalls.
+  // neither "found" nor "missing" for bukhari:1 (Sunnah.com unreachable
+  // behind it) while answering every other reference. Every reference the
+  // page asks for is recorded in window.__lookupCalls.
   const SUNNAH_FIXTURE = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'sunnah-refs.json'), 'utf8')).data;
   async function installLookup(page, mode) {
     await page.evaluate((records, mode) => {
@@ -102,8 +102,8 @@ async function main() {
       window.__groundTruthHadithLookup = async (refs) => {
         window.__lookupCalls.push(...refs);
         if (mode === 'down') throw new Error('the lookup service could not be reached.');
-        if (mode === 'unanswered') return { data: [], missing: [] };
-        return { data: refs.filter(r => byRef.has(r)).map(r => byRef.get(r)), missing: refs.filter(r => !byRef.has(r)) };
+        const answered = mode === 'unanswered' ? refs.filter(r => r !== 'bukhari:1') : refs;
+        return { data: answered.filter(r => byRef.has(r)).map(r => byRef.get(r)), missing: answered.filter(r => !byRef.has(r)) };
       };
     }, SUNNAH_FIXTURE, mode || 'up');
   }
@@ -660,8 +660,9 @@ async function main() {
     }
 
     // -------------------------------------------------------------------
-    // 14b. The service answers, but not for this reference: ? badge, and
-    //      the reference is not asked for again on every pass.
+    // 14b. The service answers, but not for this reference: ? badge, the
+    //      reference is not asked for again on every pass, and a citation
+    //      added later is still looked up.
     // -------------------------------------------------------------------
     console.log('\n[14b] Reference the service did not answer: fallback badge, no repeat requests');
     {
@@ -670,12 +671,15 @@ async function main() {
       ok('an unanswered reference gets a ? badge', b.length === 1 && b[0].text === '?', JSON.stringify(b));
       await page.evaluate(() => {
         const p = document.createElement('p');
-        p.textContent = 'A later message arrives, with no citation.';
+        p.id = 'later';
+        p.textContent = 'A later message cites Sahih Muslim 809a.';
         document.body.appendChild(p);
       });
       await wait(2600);
       const calls = await page.evaluate(() => window.__lookupCalls);
-      ok('the unanswered reference is asked for once, not again on every pass', calls.length === 1, JSON.stringify(calls));
+      ok('the unanswered reference is asked for once, not again on every pass', calls.filter(r => r === 'bukhari:1').length === 1, JSON.stringify(calls));
+      const later = await getBadges(page, '#later');
+      ok('a citation added later is still looked up and checked', calls.includes('muslim:809 a') && later.length === 1 && later[0].text === '✓', JSON.stringify({ calls, later }));
       await (await page.$('#c .ground-truth-inline-badge')).click();
       await wait(150);
       const tip = await page.evaluate(() => {

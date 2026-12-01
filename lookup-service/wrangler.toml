@@ -17,11 +17,20 @@ routes = [
 [observability]
 enabled = false
 
-# The cache of Sunnah.com answers. Create it once and paste the id here:
-#   npx wrangler kv namespace create HADITH_CACHE
-[[kv_namespaces]]
-binding = "HADITH_CACHE"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+# The service's copy of the six books. Create it once, paste the id here,
+# then apply schema.sql (see README.md):
+#   npx wrangler d1 create ground-truth-hadith
+[[d1_databases]]
+binding = "HADITH_DB"
+database_name = "ground-truth-hadith"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+# Fills and refreshes the copy: every 2 minutes, one page of 100 hadiths from
+# Sunnah.com, so at most 720 requests a day (the key allows 5,000) and about
+# 72,000 rows written a day while a pass runs (D1's free plan allows 100,000).
+# A full pass of the six books takes about 12 hours.
+[triggers]
+crons = ["*/2 * * * *"]
 
 # Per-address rate limit: 30 requests a minute (each request is at most 20
 # references). It slows one address down; it does not cap the total.
@@ -34,11 +43,11 @@ namespace_id = "7301"
   limit = 30
   period = 60
 
-# One shared budget for calls to Sunnah.com, whoever asks: 3 a minute, so at
-# most 4,320 a day, under the API key's 5,000 a day (and its 5 a second).
-# src/index.js uses a single key on this binding for every call. Cloudflare
-# counts rate limits per data centre, not worldwide, so this is a ceiling per
-# location. Without this binding the Worker never calls Sunnah.com.
+# Backstop for direct calls to Sunnah.com, which a check makes only for a
+# collection whose first pass is not complete yet: 3 a minute, with one key
+# for every caller. Cloudflare counts rate limits per location, so this limits
+# each location, not the worldwide total; the copy is what keeps the key's
+# daily budget safe. Without this binding, checks never call Sunnah.com.
 [[ratelimits]]
 name = "UPSTREAM_BUDGET"
 namespace_id = "7302"
