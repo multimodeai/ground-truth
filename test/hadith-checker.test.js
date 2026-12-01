@@ -454,10 +454,26 @@ check('a weak-chain grade never changes the verdict: the quote matches, so the b
   assertEqual(r[0].verdict, 'ok');
 });
 
-check('a grade with no named grader (Sunnah.com\'s plain "Sahih" on Bukhari) is not shown at all', async () => {
+check('Bukhari\'s ungraded "Sahih" is shown naming the collection as its source: "Grade: Sahih (al-Bukhari\'s own collection)"', async () => {
   const r = await C.checkHadithText('Sahih al-Bukhari 1.', { lookup: recordedLookup() });
+  assertEqual(r[0].grades.length, 1);
+  assertEqual(r[0].grades[0].gradedBy, null);
+  assertEqual(C.formatGrade(r[0].grades[0]), "Grade: Sahih (al-Bukhari's own collection)");
+  const lines = C.describeHadithResult(r[0]).lines;
+  if (!lines.includes("Grade: Sahih (al-Bukhari's own collection)")) throw new Error('grade line missing: ' + lines.join(' | '));
+  if (!lines.includes(C.GRADES_NOTE)) throw new Error('the note must accompany any grade');
+});
+
+check('Muslim\'s ungraded "Sahih" (809 a) reads "Grade: Sahih (Muslim\'s own collection)"', async () => {
+  const r = await C.checkHadithText('Sahih Muslim 809a.', { lookup: recordedLookup() });
+  assertEqual(C.formatGrade(r[0].grades[0]), "Grade: Sahih (Muslim's own collection)");
+});
+
+check('an ungraded grade in any OTHER collection is still not shown (no grader, no collection source)', async () => {
+  const rec = { collection: 'bulugh', hadithNumber: '1', bookNumber: '1', hadith: [{ lang: 'en', body: '<p>It\'s water is purifying.</p>', grades: [{ graded_by: null, grade: 'Sahih' }] }] };
+  const r = await C.checkHadithText('Bulugh al-Maram 1.', { lookup: async () => ({ data: [rec], missing: [] }) });
+  assertEqual(r[0].reference.status, 'found');
   assertEqual(r[0].grades.length, 0);
-  if (C.describeHadithResult(r[0]).lines.some(l => /Grade/.test(l))) throw new Error('no grade line expected');
 });
 
 check('Al-Albani\'s grade on Abu Dawud 4031 is shown under his name', async () => {
@@ -469,7 +485,7 @@ check('results never carry an unattributed grade field ("grading"/"grade" on the
   const r = await C.checkHadithText(SAMPLES.map(s => s.text).join('\n'), { lookup: recordedLookup() });
   for (const x of r) {
     if ('grading' in x || 'grade' in x) throw new Error('unattributed grade field on ' + x.raw);
-    for (const g of x.grades) if (!g.gradedBy) throw new Error('grade without grader on ' + x.raw);
+    for (const g of x.grades) if (!g.gradedBy && !g.source) throw new Error('grade with neither grader nor source on ' + x.raw);
   }
 });
 

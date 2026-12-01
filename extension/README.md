@@ -13,7 +13,7 @@
 - **Name/number mismatch**: catches a stated surah name and a stated number silently disagreeing with each other (e.g. "Al-Fatihah 2:5" - ayah 5 is real, but Al-Fatihah is surah 1, not 2).
 - **Hadith reference**: does the cited hadith number exist on Sunnah.com ("Sahih Muslim 5027" does not; "Muslim 809a" is Sunnah.com's "809 a"). `!` when it does not, `✓` when it does.
 - **Hadith wording**: if the hadith's words are quoted nearby (in quotation marks), they are compared in the browser with that hadith's text from Sunnah.com. Arabic word by word (`!` with the changed word shown); English as one translation among several (`?` "worded differently, compare" with Sunnah.com's English; `!` only when almost none of the words are in that hadith).
-- **Grades**: shown only when Sunnah.com lists them with a named grader, in the grader's words, for example "Grade (Darussalam): Chain is Da'if Jaddan (very weak)". They never change the marker.
+- **Grades**: shown only with their source named: a named grader, in the grader's words ("Grade (Darussalam): Chain is Da'if Jaddan (very weak)"), or for Bukhari and Muslim the collection itself ("Grade: Sahih (al-Bukhari's own collection)"). They never change the marker.
 - **What is sent**: only the hadith reference (for example `bukhari:1`), via the background script, to Ground Truth's lookup service. Never page text or quotes. On by default; switch it off in the popup. If the service is unreachable, or the switch is off, the marker is `?` with an "Open on Sunnah.com" link. See `PRIVACY.md`.
 - **Does NOT** judge tafsir or fiqh, does NOT grade hadith itself, does NOT auto-score an English paraphrase as accurate (no single translation is canonical, so that would be a fabricated judgment, not a check).
 

@@ -49,9 +49,11 @@
 // GRADES: Sunnah.com lists grades by named scholars (Darussalam, al-Albani,
 // ...) for collections outside Bukhari and Muslim. They are passed through
 // only with the grader's name and in the grader's own words, e.g.
-// "Grade (Darussalam): Chain is Da'if Jaddan (very weak)". A grade with no
-// named grader is not shown. Ground Truth never grades a hadith itself, and
-// no verdict below depends on a grade.
+// "Grade (Darussalam): Chain is Da'if Jaddan (very weak)". In Bukhari and
+// Muslim, where Sunnah.com gives "Sahih" with no grader, the collection is
+// named as the source: "Grade: Sahih (al-Bukhari's own collection)". Any
+// other grade with no named grader is not shown. Ground Truth never grades
+// a hadith itself, and no verdict below depends on a grade.
 // ---------------------------------------------------------------------------
 
 window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
@@ -325,7 +327,18 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
     return h ? cleanBody(h.body) : '';
   }
 
-  // Only grades that name their grader, quoted as Sunnah.com gives them.
+  // Sunnah.com lists every hadith in Bukhari and Muslim as "Sahih" with no
+  // grader named: the grade is the collection's own (each compiler
+  // included only what he judged authentic). Shown naming that source, as
+  // "Grade: Sahih (al-Bukhari's own collection)".
+  const COLLECTION_GRADE_SOURCE = {
+    bukhari: "al-Bukhari's own collection",
+    muslim: "Muslim's own collection",
+  };
+
+  // Grades that name their grader, quoted as Sunnah.com gives them, plus
+  // the collection-sourced grade above. Any other grade with no named
+  // grader is left out.
   function gradesFor(rec) {
     const h = (rec.hadith || []).find(x => x.lang === 'en');
     let grades = h && h.grades;
@@ -333,13 +346,20 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
       try { grades = JSON.parse(grades); } catch (e) { grades = []; }
     }
     if (!Array.isArray(grades)) return [];
-    return grades
-      .filter(g => g && typeof g.graded_by === 'string' && g.graded_by.trim() && typeof g.grade === 'string' && g.grade.trim())
-      .map(g => ({ gradedBy: g.graded_by.trim(), grade: g.grade.trim() }));
+    const out = [];
+    for (const g of grades) {
+      if (!g || typeof g.grade !== 'string' || !g.grade.trim()) continue;
+      const grader = typeof g.graded_by === 'string' ? g.graded_by.trim() : '';
+      if (grader) out.push({ gradedBy: grader, grade: g.grade.trim() });
+      else if (COLLECTION_GRADE_SOURCE[rec.collection]) out.push({ gradedBy: null, source: COLLECTION_GRADE_SOURCE[rec.collection], grade: g.grade.trim() });
+    }
+    return out;
   }
 
-  function formatGrade(g) { return 'Grade (' + g.gradedBy + '): ' + g.grade; }
-  const GRADES_NOTE = 'Grades are quoted from Sunnah.com with the grader named. Ground Truth does not grade hadith.';
+  function formatGrade(g) {
+    return g.gradedBy ? 'Grade (' + g.gradedBy + '): ' + g.grade : 'Grade: ' + g.grade + ' (' + g.source + ')';
+  }
+  const GRADES_NOTE = 'Grades are quoted from Sunnah.com, with the grader or source named. Ground Truth does not grade hadith.';
 
   function detectLanguage(phrase) {
     return /[؀-ۿ]/.test(phrase) ? 'ar' : 'en';

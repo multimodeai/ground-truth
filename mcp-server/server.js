@@ -71,7 +71,7 @@ function startServer() {
       description:
         'Checks hadith citations in the text against Sunnah.com: does the cited number exist in that collection, and are any quoted words (English or Arabic) in that hadith. ' +
         'Sends only the reference (for example "bukhari:1") to Ground Truth\'s lookup service, or uses SUNNAH_API_KEY if set. Every result links to Sunnah.com. ' +
-        'Grades are quoted only with the grader named; it never grades hadith itself. Use it on your own draft before showing a hadith citation, or when asked to check one.',
+        'Grades are quoted only with the grader or source named; it never grades hadith itself. Use it on your own draft before showing a hadith citation, or when asked to check one.',
       inputSchema: {
         text: z.string().describe('The text to scan for hadith citations.'),
         format: formatArg,

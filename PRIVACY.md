@@ -18,7 +18,7 @@ To check whether a hadith citation such as "Sahih Muslim 5027" exists, and to co
 
 **What the service sees anyway:** like any web request, it arrives from your IP address. The service uses the address only for its per-address rate limit (so it cannot be abused to copy Sunnah.com's collections) and keeps no request logs: no references, no addresses.
 
-**What comes back:** for each reference, whether it exists on Sunnah.com and, if it does, that hadith's Arabic and English text, book number and any grades listed with a named grader. Nothing is stored by the extension beyond the open page.
+**What comes back:** for each reference, whether it exists on Sunnah.com and, if it does, that hadith's Arabic and English text, book number and any grades it lists. Nothing is stored by the extension beyond the open page.
 
 **Switching it off:** the toolbar popup has a switch, "Check hadith references on Sunnah.com", on by default. Switched off, nothing is sent; hadith citations get a "not checked" marker with a Sunnah.com link to check by hand. The switch's state is saved with `chrome.storage.local` on your device, which is the only thing Ground Truth stores.
 

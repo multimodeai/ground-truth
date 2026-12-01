@@ -62,7 +62,7 @@ Each hadith citation becomes a Sunnah.com reference (`bukhari:1`; `muslim:809 a`
 - **No network:** `--offline`, or `GROUND_TRUTH_LOOKUP=off` in the environment (works for the MCP server too).
 - **Service unreachable:** every hadith result says "reference check unavailable" and gives its Sunnah.com link. It is never reported as "not found".
 
-Grades: shown only when Sunnah.com lists them with a named grader, in the grader's words ("Grade (Darussalam): Chain is Da'if Jaddan (very weak)"). Ground Truth never grades a hadith, and no verdict depends on a grade.
+Grades: shown only with their source named: a named grader, in the grader's words ("Grade (Darussalam): Chain is Da'if Jaddan (very weak)"), or for Bukhari and Muslim, which Sunnah.com lists as "Sahih" with no grader, the collection itself ("Grade: Sahih (al-Bukhari's own collection)"). Ground Truth never grades a hadith, and no verdict depends on a grade.
 
 ## MCP server
 
@@ -94,7 +94,7 @@ claude mcp add ground-truth -- npx -y @hududed/ground-truth-mcp@latest
 ### The tools
 
 - `check_quran_citation(text, format?)` - per Quran citation: whether the reference exists, the canonical Arabic and its source, whether quoted Arabic matches exactly (with the differing words if not), and whether a stated surah name and number disagree.
-- `check_hadith_citation(text, format?)` - per hadith citation: whether that number exists in that collection on Sunnah.com, whether quoted words are in that hadith, grades with their graders, the Sunnah.com link, and (when the words do not match) a HadeethEnc hint.
+- `check_hadith_citation(text, format?)` - per hadith citation: whether that number exists in that collection on Sunnah.com, whether quoted words are in that hadith, grades with their grader or source, the Sunnah.com link, and (when the words do not match) a HadeethEnc hint.
 
 `format: "json"` returns the same structured results as the command line's `--json`.
 
