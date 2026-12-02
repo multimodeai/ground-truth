@@ -22,7 +22,7 @@ A small Cloudflare Worker that answers one question for the Ground Truth browser
 node --test test/worker.test.js
 ```
 
-Needs Node 22.13 or later: the copy is tested on a real SQLite database (Node's built-in `node:sqlite`, the engine D1 runs on) with `schema.sql` applied. Offline: Sunnah.com is replaced by responses recorded on 2026-12-01 (`../test/fixtures/sunnah-refs.json`), and any unplanned network call fails the test.
+Needs Node 22.13 or later: the copy is tested on a real SQLite database (Node's built-in `node:sqlite`, the engine D1 runs on) with `schema.sql` applied. Offline: Sunnah.com is replaced by recorded responses (`../test/fixtures/sunnah-refs.json`, which notes when each was recorded), and any unplanned network call fails the test.
 
 ## Deploying (needs the owner's go-ahead; not done yet)
 
