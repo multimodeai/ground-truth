@@ -2,7 +2,9 @@
 # Deploy steps are in README.md in this folder. Nothing here is secret: the
 # Sunnah.com API key is set separately with `npx wrangler secret put SUNNAH_API_KEY`.
 name = "ground-truth-hadith-lookup"
-main = "src/index.js"
+# src/worker.js only re-exports the handler from src/index.js: the Workers
+# runtime will not start an entry module that exports plain values.
+main = "src/worker.js"
 compatibility_date = "2026-11-01"
 
 # Must match DEFAULT_LOOKUP_URL in mcp-server/lookup.js and LOOKUP_SERVICE_URL
