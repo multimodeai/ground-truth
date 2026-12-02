@@ -96,10 +96,8 @@ claude mcp add ground-truth -- npx -y @hududed/ground-truth-mcp@latest
 
 ### The tools
 
-- `check_quran_citation(text, format?)` - per Quran citation: whether the reference exists, the canonical Arabic and its source, whether quoted Arabic matches exactly (with the differing words if not), and whether a stated surah name and number disagree.
-- `check_hadith_citation(text, format?)` - per hadith citation: whether that number exists in that collection on Sunnah.com, whether quoted words are in that hadith, grades with their grader or source, the Sunnah.com link, and (when the words do not match) a HadeethEnc hint.
-
-`format: "json"` returns the same structured results as the command line's `--json`.
+- `check_quran_citation(text)` - per Quran citation: whether the reference exists, the canonical Arabic and its source, whether quoted Arabic matches exactly (with the differing words if not), and whether a stated surah name and number disagree.
+- `check_hadith_citation(text)` - per hadith citation: whether that number exists in that collection on Sunnah.com, whether quoted words are in that hadith, grades with their grader or source, the Sunnah.com link, and (when the words do not match) a HadeethEnc hint.
 
 Same hard boundary as everything else in this project: no fiqh, no tafsir, no hadith grading of its own, no scoring of English paraphrase accuracy. These tools answer "does this citation check out against the source," never "is this interpretation correct."
 

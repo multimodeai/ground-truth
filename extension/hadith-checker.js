@@ -603,7 +603,7 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
   // ---------------------------------------------------------------------
 
   const ENGLISH_MATCH = 0.8;
-  const ENGLISH_PARTIAL = 0.4;
+  const ENGLISH_PARTIAL = 0.2;
 
   function compareEnglish(quote, rec, label) {
     const source = bodyFor(rec, 'en');

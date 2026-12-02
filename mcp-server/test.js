@@ -100,13 +100,7 @@ async function main() {
   const r8 = await client.callTool({ name: 'check_hadith_citation', arguments: { text: 'Just a normal sentence.' } });
   ok('reports no hadith citation detected', /No hadith citation detected/.test(r8.content[0].text));
 
-  console.log('\n[10] JSON format on request');
-  const r9 = await client.callTool({ name: 'check_hadith_citation', arguments: { text: 'Sahih Muslim 809a.', format: 'json' } });
-  let parsed = null;
-  try { parsed = JSON.parse(r9.content[0].text); } catch (e) { /* reported below */ }
-  ok('returns parseable JSON with the reference status and link', parsed && parsed[0].reference.status === 'found' && parsed[0].link === 'https://sunnah.com/muslim:809a', r9.content[0].text.slice(0, 200));
-
-  console.log('\n[11] Server version matches the package');
+  console.log('\n[10] Server version matches the package');
   ok('server reports the package version', client.getServerVersion().version === require('./package.json').version, JSON.stringify(client.getServerVersion()));
 
   await client.close();

@@ -1,5 +1,5 @@
 {
- "_about": "A small selection of real responses from the Sunnah.com API (GET /v1/hadiths/refs), recorded on 2026-12-01 for offline tests. Hadith text and grades are Sunnah.com's (https://sunnah.com); English translations belong to their publishers. Kept to a handful of hadiths, as Sunnah.com permits for selections; do not grow this into a copy of a collection.",
+ "_about": "A small selection of real responses from the Sunnah.com API (GET /v1/hadiths/refs), recorded on 2026-12-01 (bukhari:13 on 2026-12-02) for offline tests. Hadith text and grades are Sunnah.com's (https://sunnah.com); English translations belong to their publishers. Kept to a handful of hadiths, as Sunnah.com permits for selections; do not grow this into a copy of a collection.",
  "missing": [
   "muslim:809a",
   "muslim:809",
@@ -307,6 +307,40 @@
       {
        "graded_by": "الألباني",
        "grade": "صـحـيـح"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "collection": "bukhari",
+   "bookNumber": "2",
+   "chapterId": "7.00",
+   "hadithNumber": "13",
+   "hadith": [
+    {
+     "lang": "en",
+     "chapterNumber": "7",
+     "chapterTitle": "To like for one's (Muslim's) brother what one likes for himself is a part of faith",
+     "urn": 120,
+     "body": "<p>\n Narrated Anas:\n</p>\n<p>\n The Prophet (ﷺ) said, \"None of you will have faith till he wishes for his \n (Muslim) brother what he likes for himself.\"\n</p>",
+     "grades": [
+      {
+       "graded_by": null,
+       "grade": "Sahih"
+      }
+     ]
+    },
+    {
+     "lang": "ar",
+     "chapterNumber": "7",
+     "chapterTitle": "باب مِنَ الإِيمَانِ أَنْ يُحِبَّ لأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ",
+     "urn": 100130,
+     "body": "<p>حَدَّثَنَا مُسَدَّدٌ، قَالَ حَدَّثَنَا يَحْيَى، عَنْ شُعْبَةَ، عَنْ قَتَادَةَ، عَنْ أَنَسٍ ـ رضى الله عنه ـ عَنِ النَّبِيِّ صلى الله عليه وسلم‏.‏\nوَعَنْ حُسَيْنٍ الْمُعَلِّمِ، قَالَ حَدَّثَنَا قَتَادَةُ، عَنْ أَنَسٍ، عَنِ النَّبِيِّ صلى الله عليه وسلم قَالَ ‏\"‏ لا يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ ‏\"‏‏.‏</p>",
+     "grades": [
+      {
+       "graded_by": "",
+       "grade": "صحيح"
       }
      ]
     }

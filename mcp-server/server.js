@@ -26,7 +26,6 @@ function startServer() {
   const engine = require('./engine');
 
   const server = new McpServer({ name: 'ground-truth', version: engine.VERSION });
-  const formatArg = z.enum(['text', 'json']).optional().describe('"text" (default) or "json" for structured results.');
 
   function tooLong(e, limit) {
     return {
@@ -47,10 +46,9 @@ function startServer() {
         'Does not judge tafsir or fiqh or score English paraphrases. Use it on your own draft before showing a citation, or when asked to check, verify or fact-check a Quran reference.',
       inputSchema: {
         text: z.string().describe('The text to scan for Quran citations.'),
-        format: formatArg,
       },
     },
-    async ({ text, format }) => {
+    async ({ text }) => {
       let results;
       try {
         results = engine.checkQuran(text);
@@ -58,7 +56,6 @@ function startServer() {
         if (e instanceof engine.quran.TextTooLongError) return tooLong(e, engine.quran.MAX_TEXT_LENGTH);
         throw e;
       }
-      if (format === 'json') return { content: [{ type: 'text', text: JSON.stringify(results.map(engine.quranJson)) }] };
       if (!results.length) return { content: [{ type: 'text', text: 'No Quran citation detected in the given text.' }] };
       return { content: [{ type: 'text', text: results.map(engine.formatQuranResult).join('\n\n') }] };
     }
@@ -74,10 +71,9 @@ function startServer() {
         'Grades are quoted only with the grader or source named; it never grades hadith itself. Use it on your own draft before showing a hadith citation, or when asked to check one.',
       inputSchema: {
         text: z.string().describe('The text to scan for hadith citations.'),
-        format: formatArg,
       },
     },
-    async ({ text, format }) => {
+    async ({ text }) => {
       let results;
       try {
         results = await engine.checkHadith(text);
@@ -85,7 +81,6 @@ function startServer() {
         if (e instanceof engine.hadith.HadithTextTooLongError) return tooLong(e, engine.hadith.MAX_TEXT_LENGTH);
         throw e;
       }
-      if (format === 'json') return { content: [{ type: 'text', text: JSON.stringify(results.map(engine.hadithJson)) }] };
       if (!results.length) return { content: [{ type: 'text', text: 'No hadith citation detected in the given text.' }] };
       return { content: [{ type: 'text', text: results.map(engine.formatHadithResult).join('\n\n') }] };
     }

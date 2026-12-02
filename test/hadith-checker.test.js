@@ -374,6 +374,28 @@ check('S4: "worded differently" shows Sunnah.com\'s English to compare, never an
   assertEqual(C.describeHadithResult(r[0]).badge, '?');
 });
 
+check('a short quote in another common translation of a famous hadith is "worded differently" (?), never "!"', async () => {
+  // Found in review: these well-known English renderings share only one to
+  // three key words with Sunnah.com's translation (Bukhari 1: "The reward of
+  // deeds depends upon the intentions..."; Bukhari 13: "None of you will have
+  // faith till he wishes for his (Muslim) brother what he likes for
+  // himself"), and were marked "! WORDS NOT IN THIS HADITH".
+  for (const text of [
+    'The Prophet said: "Actions are judged by intentions." (Sahih al-Bukhari 1)',
+    'The Prophet said: "Verily, actions are judged by intentions." (Sahih al-Bukhari 1)',
+    'The Prophet said: "None of you truly believes until he loves for his brother what he loves for himself" (Sahih al-Bukhari 13)',
+  ]) {
+    const r = await C.checkHadithText(text, { lookup: recordedLookup() });
+    assertEqual(r[0].reference.status, 'found', text);
+    assertEqual(r[0].quote && r[0].quote.verdict, 'worded_differently', text);
+    assertEqual(r[0].verdict, 'unknown', text);
+    assertEqual(C.describeHadithResult(r[0]).badge, '?', text);
+  }
+  const madeUp = await C.checkHadithText('The Prophet said: "Whoever eats dates on Friday will enter paradise without reckoning" (Sahih al-Bukhari 1)', { lookup: recordedLookup() });
+  assertEqual(madeUp[0].quote.verdict, 'not_in_hadith', 'a made-up quote is still "!"');
+  assertEqual(C.describeHadithResult(madeUp[0]).badge, '!');
+});
+
 check('lettered Muslim number: "Muslim 809a" asks Sunnah.com for "muslim:809 a" (their spelling), not "809a"', async () => {
   const lookup = recordedLookup();
   const r = await C.checkHadithText('See Sahih Muslim 809a.', { lookup });

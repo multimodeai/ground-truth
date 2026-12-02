@@ -135,7 +135,7 @@ test('the scheduled fill pages through each of the six books, one Sunnah.com req
   assert.ok(up.calls.every(c => c.url.pathname === '/v1/hadiths' && c.url.searchParams.get('limit') === '100'), 'pages of 100, Sunnah.com\'s largest');
   assert.ok(up.calls.every(c => c.headers['X-API-Key'] === KEY && !c.url.href.includes(KEY)), 'the key goes in the header only');
   assert.deepEqual([...new Set(up.calls.map(c => c.url.searchParams.get('collection')))].sort(), ['abudawud', 'bukhari', 'ibnmajah', 'muslim', 'nasai', 'tirmidhi']);
-  assert.deepEqual(up.calls.filter(c => c.url.searchParams.get('collection') === 'bukhari').map(c => c.url.searchParams.get('page')), ['1', '2'], 'four recorded Bukhari hadiths at two a page');
+  assert.deepEqual(up.calls.filter(c => c.url.searchParams.get('collection') === 'bukhari').map(c => c.url.searchParams.get('page')), ['1', '2', '3'], 'five recorded Bukhari hadiths at two a page');
   assert.equal(await refreshStep(e, { fetch: up, now: () => T0 + DAY }), null);
   assert.equal(up.calls.length, steps.length, 'nothing more is fetched until a refresh is due');
 });
@@ -198,7 +198,7 @@ test('a page that fails is fetched again on the next run, so nothing is skipped'
   const first = await refreshStep(e, { fetch: up, now: () => T0 });
   assert.deepEqual([first.collection, first.page, first.fetched], ['bukhari', 1, false]);
   await fillAll(e, up, T0);
-  assert.deepEqual(up.calls.filter(c => c.url.searchParams.get('collection') === 'bukhari').map(c => c.url.searchParams.get('page')), ['1', '1', '2']);
+  assert.deepEqual(up.calls.filter(c => c.url.searchParams.get('collection') === 'bukhari').map(c => c.url.searchParams.get('page')), ['1', '1', '2', '3']);
   const r = await handleRefs(BUKHARI, e, { fetch: sunnah({ fail: true }), now: () => T0 });
   assert.deepEqual(r.data.map(refOf), BUKHARI);
 });
