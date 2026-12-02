@@ -507,7 +507,10 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
   //      or without a dash. Only markdown emphasis (* or _) mixed with
   //      spaces, closing punctuation, at most one line break (with a
   //      markdown "> " after it) and one dash may sit between them; a blank
-  //      line (a paragraph or page block) never does. A bracketed citation
+  //      line (a paragraph or page block) never does. After the line break,
+  //      emphasis counts only when it touches the citation ("**Sahih
+  //      al-Bukhari 1**"): "* " or "+ " there is a list bullet, so the next
+  //      item's source never takes the quote above it. A bracketed citation
   //      on the next line after a dash ("- (Bukhari 1)") counts only when no
   //      quote follows it on that line, so a "- (A) "Q"" list keeps each
   //      quote with its own source. Citations joined to it ("(Bukhari 1;
@@ -537,7 +540,7 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
   // Returns citation start -> { text, dist, clear, others }, where `others`
   // lists the other citations an unclear quote may belong to.
   const afterQuoteRe = (punct, tail) =>
-    new RegExp('^[*_ \\t]*' + punct + '?[*_ \\t]*(\\r?\\n[ \\t]*(?:>[ \\t]*)?)?([-\\u2013\\u2014])?[*_ \\t]*' + tail);
+    new RegExp('^[*_ \\t]*' + punct + '?[*_ \\t]*(\\r?\\n[ \\t]*(?:>[ \\t]*)?)?(?:([-\\u2013\\u2014])[*_ \\t]*)?[*_]*' + tail);
   const TRAIL_RE = afterQuoteRe('[.,]', '');
   const BRACKET_RE = afterQuoteRe('[.,;:]', '([(\\[])');
   const CHAIN_RE = /^[*_ \t]*(?:;|,|&|and|,[ \t]*and)[*_ \t]*$/i;

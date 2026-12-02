@@ -882,6 +882,28 @@ for (const [name, layout] of QS_LAYOUTS) {
   });
 }
 
+const STAR_LISTS = [
+  ['"* (Source)" list', (a, qa, b, qb) => '* (' + a + ') ' + qa + '\n* (' + b + ') ' + qb],
+  ['"* [Source](link)" list', (a, qa, b, qb) => '* [' + a + '](https://sunnah.com/) ' + qa + '\n* [' + b + '](https://sunnah.com/) ' + qb],
+  ['"* **Source:**" list', (a, qa, b, qb) => '* **' + a + ':** ' + qa + '\n* **' + b + ':** ' + qb],
+  ['"* Source says that" list', (a, qa, b, qb) => '* ' + a + ' says that ' + qa + '\n* ' + b + ' says that ' + qb],
+  ['"+ (Source)" list', (a, qa, b, qb) => '+ (' + a + ') ' + qa + '\n+ (' + b + ') ' + qb],
+];
+
+for (const [name, layout] of STAR_LISTS) {
+  check('a ' + name + ': a "*" or "+" bullet is not emphasis, so the next item\'s source never takes the quote above it', async () => {
+    // Found in review: the bullet was read as markdown emphasis, so Muslim 223
+    // got "!" for Bukhari 1's words and a made-up first quote was missed.
+    for (const [qa, qb, badges] of [[Q_B1, Q_M223, '✓ ✓'], [Q_MADE_UP, Q_M223, '! ✓'], [Q_B1, Q_MADE_UP, '✓ !']]) {
+      const text = layout('Sahih al-Bukhari 1', qa, 'Sahih Muslim 223', qb);
+      const r = await C.checkHadithText(text, { lookup: recordedLookup() });
+      assertEqual(r.length, 2, text);
+      assertEqual(r.map(x => C.describeHadithResult(x).badge).join(' '), badges, JSON.stringify(text));
+      for (const x of r) if (!x.quote || x.quote.unclear) throw new Error(x.raw + ' should be checked against its own quote in: ' + JSON.stringify(text));
+    }
+  });
+}
+
 check('a "- (Source) "Q"" list keeps each quote with its own source: a bracket after a dash on the next line is not the quote above\'s source when a quote follows it', async () => {
   for (const [qa, qb, badges] of [[Q_B1, Q_M223, '✓ ✓'], [Q_MADE_UP, Q_M223, '! ✓'], [Q_B1, Q_MADE_UP, '✓ !']]) {
     const text = '- (Sahih al-Bukhari 1) ' + qa + '\n- (Sahih Muslim 223) ' + qb;
