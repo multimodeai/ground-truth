@@ -265,7 +265,12 @@
   // line break. The hadith check never pairs a quote with a citation across
   // a blank line, so a quote in one paragraph is never checked against a
   // citation at the end of the paragraph before it, while "quote, then the
-  // source on the next line" inside one block still works.
+  // source on the next line" inside one block still works. The cells of one
+  // table row, and a quote with its own FOOTER or FIGCAPTION, are one unit:
+  // between them the page text gets one line break, not a blank line.
+  // Whitespace-only text between blocks is not shown by the browser, so it
+  // starts no block and its line breaks are written as spaces (same length,
+  // so every offset into the page text stays the same).
   const BLOCK_TAGS = new Set(['P', 'DIV', 'LI', 'UL', 'OL', 'DL', 'DT', 'DD', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
     'BLOCKQUOTE', 'PRE', 'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TD', 'TH', 'SECTION', 'ARTICLE', 'HEADER',
     'FOOTER', 'MAIN', 'ASIDE', 'NAV', 'FIGURE', 'FIGCAPTION', 'HR', 'ADDRESS', 'DETAILS', 'SUMMARY', 'FORM', 'FIELDSET']);
@@ -273,6 +278,17 @@
     let el = node.parentElement;
     while (el && el !== root && !BLOCK_TAGS.has(el.tagName)) el = el.parentElement;
     return el || root;
+  }
+  function rowOf(el, root) {
+    for (; el && el !== root; el = el.parentElement) if (el.tagName === 'TR') return el;
+    return null;
+  }
+  function oneUnit(prev, block, root) {
+    const row = rowOf(block, root);
+    if (row && row === rowOf(prev, root)) return true;
+    const owner = block.parentElement;
+    return (block.tagName === 'FOOTER' || block.tagName === 'FIGCAPTION') && !!owner &&
+      (owner.tagName === 'BLOCKQUOTE' || owner.tagName === 'FIGURE') && owner.contains(prev);
   }
 
   function walkTextNodes(root) {
@@ -310,14 +326,17 @@
     const map = [];
     let node, prevBlock = null;
     while ((node = walker.nextNode())) {
-      const block = blockOf(node, root);
-      if (prevBlock && block !== prevBlock) full += '\n\n';
-      else if (pendingBreak) full += '\n';
-      pendingBreak = false;
-      prevBlock = block;
+      const blank = !/\S/.test(node.nodeValue);
+      if (!blank) {
+        const block = blockOf(node, root);
+        if (prevBlock && block !== prevBlock) full += oneUnit(prevBlock, block, root) ? '\n' : '\n\n';
+        else if (pendingBreak) full += '\n';
+        pendingBreak = false;
+        prevBlock = block;
+      }
       const len = node.nodeValue.length;
       map.push({ node, start: full.length, end: full.length + len });
-      full += node.nodeValue;
+      full += blank ? node.nodeValue.replace(/[\r\n]/g, ' ') : node.nodeValue;
     }
     return { map, full, badges };
   }

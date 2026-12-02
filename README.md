@@ -36,14 +36,17 @@ Exit code 1 means at least one citation has a problem, so an agent or a script c
 
 These apply to the hadith wording check in the extension, the command line and the MCP server alike.
 
-**What always works:** quote first, then its source, the way people usually write it. The words are checked against that source whether it is in brackets or not, on the same line or the next line, with or without a dash, alone or in a list of several quote-then-source items: `"..." (Sahih al-Bukhari 1)`, `"..." Sahih al-Bukhari 1`, `"..." - Sahih al-Bukhari 1`, or the source on the line below the quote.
+**What always works:** quote first, then its source, the way people usually write it. The words are checked against that source whether it is in brackets or not, on the same line or the next line, with or without a dash, alone or in a list of several quote-then-source items: `"..." (Sahih al-Bukhari 1)`, `"..." Sahih al-Bukhari 1`, `"..." - Sahih al-Bukhari 1`, or the source on the line below the quote. Markdown bold or italic marks and a `>` quote marker around them make no difference.
 
-**What is limited:** layouts where the source comes before the quote.
+**Also works:** the source right before its quote on the same line, followed by "says", a colon or a dash, even with several in a row: `Sahih al-Bukhari 1 says: "..." Sahih Muslim 223 says: "..."`, or a list of `- Sahih al-Bukhari 1: "..."` lines.
 
-- **A source before the quote, followed by another source.** For example a source written as a heading on its own line above each quote, or `Sahih al-Bukhari 1 says: "..." Sahih Muslim 223 says: "..."`. The next source is read as the source of the quote before it, so a quote can be compared with the wrong hadith and shown with "!", and the first source's words are not compared. Writing each source after its quote avoids this.
+**What is limited:** these layouts.
+
+- **A source on its own line above its quote, when another source follows the quote.** For example each source written as a heading on the line above its quote, or in brackets on the line above (`(Sahih al-Bukhari 1)`, then the quote on the next line). The next source is read as the source of the quote before it, so a quote can be compared with the wrong hadith and shown with "!", and the first source's words are not compared. Writing each source after its quote, or before it on the same line with a colon, avoids this.
+- **A source that starts the next sentence right after a quote** (`Some people repeat "..." Sahih al-Bukhari 1, by contrast, teaches that deeds depend on intentions.`) is read as the source of that quote, so the quote is compared with Sahih al-Bukhari 1 and can be shown with "!" even though the text never says the quote comes from there.
 - **"Source says quote" with another source in brackets after the quote** (`Sahih Muslim 223 says: "..." (see also Sahih al-Bukhari 1)`): the words are compared with the bracketed source only; the source that "says" gets only its reference check.
 - **A bracketed source right before "says"** (`another narration (Sahih Muslim 223) says: "..."`): the words can be compared with an earlier source in the same sentence instead, which can put a wrong "!" on it, and the bracketed source gets only its reference check.
-- **A quote and its source must sit in the same paragraph or list item.** The next line is fine; the next paragraph is not paired, so a source written as its own paragraph below the quote gets only its reference check. This is deliberate: on a chat page it stops a quote from being checked against a source in a different paragraph or message.
+- **A quote and its source must sit in the same paragraph, list item or table row.** The next line is fine; the next paragraph is not paired, so a source written as its own paragraph below the quote gets only its reference check. This is deliberate: on a chat page it stops a quote from being checked against a source in a different paragraph or message.
 
 ## Roadmap
 

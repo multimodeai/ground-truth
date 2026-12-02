@@ -6,8 +6,14 @@
 // below them a moment later: their references (only the references) go to
 // the lookup service through the background script, if the online check is
 // on.
+//
+// The browser passes the selected text with its line breaks removed, which
+// would run paragraphs together. The page's own selection keeps them, so it
+// is used whenever there is one.
 
-window.__groundTruthShowSelectionResult = function (text) {
+window.__groundTruthShowSelectionResult = function (passedText) {
+  const selected = window.getSelection ? String(window.getSelection() || '') : '';
+  const text = selected.trim() ? selected : passedText;
   const results = window.GroundTruthChecker.checkText(text);
   const H = window.GroundTruthHadithChecker;
   const hadithCitations = H ? H.findHadithCitations(text) : [];

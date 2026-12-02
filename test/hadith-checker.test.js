@@ -670,6 +670,28 @@ const Q_M223 = '"Cleanliness is half of faith, and praise fills the scale."';
 const Q_2017 = '"Search for the Night of Qadr in the odd nights of the last ten days of Ramadan."';
 const Q_809 = '"If anyone learns by heart the first ten verses of the Surah al-Kahf, he will be protected from the Dajjal."';
 
+check('position: "Citation says: "Q"" belongs to that citation, matching or not (review case a)', async () => {
+  // Before: the first quote fits neither hadith, so best-match ownership gave
+  // it to Muslim 809a on distance; Bukhari 1 got a ✓ it had not earned and
+  // Muslim 809a a ! for words that were not its own.
+  const r = await C.checkHadithText('Sahih al-Bukhari 1 says: ' + Q_M223 + ' Sahih Muslim 809a says: ' + Q_809, { lookup: recordedLookup() });
+  assertEqual(r.length, 2);
+  assertEqual(r[0].quote && r[0].quote.verdict, 'not_in_hadith', 'Bukhari 1 is judged by its own quote');
+  assertEqual(r[0].verdict, 'problem');
+  assertEqual(r[1].quote && r[1].quote.verdict, 'matches', 'Muslim 809a is judged by its own quote');
+  assertEqual(r[1].verdict, 'ok');
+});
+
+check('position: swapped quotes are both flagged, never rescued by the neighbour\'s words (review case b)', async () => {
+  // Before: Bukhari 1's quote (Muslim 223's words) was given to Muslim 223,
+  // which "matched", and both citations showed ✓.
+  const r = await C.checkHadithText('Sahih al-Bukhari 1 says: ' + Q_M223 + ' Sahih Muslim 223 adds: ' + Q_2017, { lookup: recordedLookup() });
+  assertEqual(r[0].quote && r[0].quote.verdict, 'not_in_hadith', 'Bukhari 1');
+  assertEqual(r[0].verdict, 'problem');
+  assertEqual(r[1].quote && r[1].quote.verdict, 'not_in_hadith', 'Muslim 223');
+  assertEqual(r[1].verdict, 'problem');
+});
+
 check('position: a joint citation "A and B both report: "Q"" checks the quote against each (review case c)', async () => {
   const r = await C.checkHadithText('Sahih al-Bukhari 1 and Sahih Muslim 9999 both report: ' + Q_M223, { lookup: recordedLookup() });
   assertEqual(r.length, 2);
@@ -679,9 +701,10 @@ check('position: a joint citation "A and B both report: "Q"" checks the quote ag
   if (!/Cleanliness/.test(r[1].quotedPhrase || '')) throw new Error('Muslim 9999 should carry the quote too, got: ' + r[1].quotedPhrase);
 });
 
-check('position: a quote after "In Citation, the Prophet said:" belongs to that citation', async () => {
+check('position: a quote after "In Citation, the Prophet said:" or on its own line after "Citation -" belongs to that citation', async () => {
   for (const text of [
     'In Sahih al-Bukhari 2017, the Prophet said: ' + Q_2017 + 'In Sahih Muslim 809a, the Prophet said: ' + Q_809,
+    'Sahih al-Bukhari 2017 - ' + Q_2017 + '\nSahih Muslim 809a - ' + Q_809,
   ]) {
     const r = await C.checkHadithText(text, { lookup: recordedLookup() });
     assertEqual(r.length, 2);
@@ -814,6 +837,13 @@ const QS_LAYOUTS = [
   ['next line', (q, c) => q + '\n' + c],
   ['next line, dash', (q, c) => q + '\n- ' + c],
   ['brackets', (q, c) => q + ' (' + c + ')'],
+  ['markdown blockquote with an attribution line', (q, c) => '> ' + q + '\n> - ' + c],
+  ['italic quote, source on the next line', (q, c) => '*' + q + '*\n- ' + c],
+  ['bold source on the next line', (q, c) => q + '\n- **' + c + '**'],
+  ['italic source after a dash', (q, c) => q + ' - *' + c + '*'],
+  ['bold quote, same line', (q, c) => '**' + q + '** ' + c],
+  ['italic quote, brackets', (q, c) => '_' + q + '_ (' + c + ')'],
+  ['Windows line ending', (q, c) => q + '\r\n' + c],
 ];
 
 for (const [name, layout] of QS_LAYOUTS) {
@@ -862,7 +892,67 @@ check('a blank line (a page block) is never crossed: no pairing either way', asy
   assertEqual(C.describeHadithResult(before[0]).badge, '✓');
   const after = await C.checkHadithText(Q_MADE_UP + '\n\nSahih al-Bukhari 1 is about intentions.', { lookup: recordedLookup() });
   assertEqual(after[0].quote, null, 'citation below the block break');
+  const bracketBelow = await C.checkHadithText('He said ' + Q_MADE_UP + '\n\n(Sahih al-Bukhari 1) is the first hadith of the book.', { lookup: recordedLookup() });
+  assertEqual(bracketBelow[0].quote, null, 'bracketed citation opening the next paragraph');
+  assertEqual(C.describeHadithResult(bracketBelow[0]).badge, '✓');
 });
+
+check('a blank line is never crossed: two bracketed list items each keep their own quote', async () => {
+  // Found in review: Muslim 223 got "!" for Bukhari 1's words, and Bukhari
+  // 1's own quote was never compared.
+  const r = await C.checkHadithText('(Sahih al-Bukhari 1) ' + Q_B1 + '\n\n(Sahih Muslim 223) ' + Q_M223, { lookup: recordedLookup() });
+  assertEqual(r.length, 2);
+  assertEqual(r[0].quote && r[0].quote.verdict, 'matches', 'Bukhari 1');
+  assertEqual(r[1].quote && r[1].quote.verdict, 'matches', 'Muslim 223');
+  assertEqual(r.map(x => C.describeHadithResult(x).badge).join(' '), '✓ ✓');
+});
+
+check('a blank line is never crossed: citations chained after a quote stop at a paragraph break', async () => {
+  const r = await C.checkHadithText(Q_MADE_UP + ' Sahih al-Bukhari 2017;\n\nSahih Muslim 223 states that ' + Q_M223, { lookup: recordedLookup() });
+  assertEqual(r.length, 2);
+  assertEqual(r[0].quote && r[0].quote.verdict, 'not_in_hadith', 'Bukhari 2017 is judged by the made-up quote after it');
+  assertEqual(C.describeHadithResult(r[0]).badge, '!');
+  assertEqual(r[1].quote && r[1].quote.verdict, 'matches', 'Muslim 223 keeps its own quote');
+  assertEqual(C.describeHadithResult(r[1]).badge, '✓');
+});
+
+check('quote, then source in markdown: an earlier citation in the sentence does not make it unclear', async () => {
+  for (const text of [
+    'Sahih Muslim 223 also covers purity. *' + Q_MADE_UP + '* (Sahih al-Bukhari 1)',
+    'Sahih Muslim 223 also covers purity. **' + Q_MADE_UP + '** Sahih al-Bukhari 1',
+  ]) {
+    const r = await C.checkHadithText(text, { lookup: recordedLookup() });
+    assertEqual(r.length, 2, text);
+    assertEqual(r[0].quote, null, 'Muslim 223 in: ' + text);
+    assertEqual(r[1].quote && r[1].quote.verdict, 'not_in_hadith', 'Bukhari 1 in: ' + text);
+    assertEqual(r.map(x => C.describeHadithResult(x).badge).join(' '), '✓ !', text);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 6d. Source, then quote on the same line ("Citation says:", "Citation:",
+// "Citation -"): a citation that introduces the next quote never takes the
+// quote before it, so each quote is checked against its own source.
+// ---------------------------------------------------------------------------
+
+const SQ_LAYOUTS = [
+  ['colon list', (a, qa, b, qb) => '- ' + a + ': ' + qa + '\n- ' + b + ': ' + qb],
+  ['"says" sentences', (a, qa, b, qb) => a + ' says: ' + qa + '. ' + b + ' says: ' + qb + '.'],
+  ['dash lines', (a, qa, b, qb) => a + ' - ' + qa + '\n' + b + ' - ' + qb],
+  ['colons on one line', (a, qa, b, qb) => a + ': ' + qa + ' ' + b + ': ' + qb],
+];
+
+for (const [name, layout] of SQ_LAYOUTS) {
+  check('source, then quote (' + name + '): correct words get ✓, only the made-up quote\'s own source gets "!"', async () => {
+    for (const [qa, qb, badges] of [[Q_B1, Q_M223, '✓ ✓'], [Q_MADE_UP, Q_M223, '! ✓'], [Q_B1, Q_MADE_UP, '✓ !']]) {
+      const text = layout('Sahih al-Bukhari 1', qa, 'Sahih Muslim 223', qb);
+      const r = await C.checkHadithText(text, { lookup: recordedLookup() });
+      assertEqual(r.length, 2, text);
+      assertEqual(r.map(x => C.describeHadithResult(x).badge).join(' '), badges, JSON.stringify(text));
+      for (const x of r) if (!x.quote || x.quote.unclear) throw new Error(x.raw + ' should be checked against its own quote in: ' + JSON.stringify(text));
+    }
+  });
+}
 
 // ---------------------------------------------------------------------------
 // 7. Input-size guard (mirrors checker.js's MAX_TEXT_LENGTH discipline - the

@@ -503,11 +503,12 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
   //      that comes right after a quote belongs to that quote, bracketed or
   //      not: "Q" (Bukhari 1), "Q." Sahih al-Bukhari 1, "Q" - Sahih
   //      al-Bukhari 1, or the citation on the next line, with or without a
-  //      dash. Only closing punctuation (. or ,), spaces, at most one line
-  //      break and a dash may sit between them; a blank line (a paragraph or
-  //      page block) never does. Citations joined to it ("(Bukhari 1;
-  //      Muslim 1907)") share the quote. This always wins: the words are
-  //      checked against the citation that follows them.
+  //      dash. Only markdown emphasis (* or _), closing punctuation (. or
+  //      ,), spaces, at most one line break (with a markdown "> " after it)
+  //      and a dash may sit between them; a blank line (a paragraph or page
+  //      block) never does. Citations joined to it ("(Bukhari 1; Muslim
+  //      1907)") share the quote. This always wins: the words are checked
+  //      against the citation that follows them.
   //   2. Source says quote: otherwise, a quote introduced by a speech verb
   //      belongs to the last citation before the verb in that sentence, with
   //      any citations joined to it by "and", "&" or a comma ("A and B both
@@ -518,10 +519,12 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
   //      QUOTE_SPAN characters, leaving out citations rules 1 and 2 already
   //      tie to a quote. With one on each side, the quote goes to both,
   //      marked unclear.
-  // Layouts where the citation comes first and another citation follows the
-  // quote (a citation heading above each quote, "A says: "Q1" B says:
-  // "Q2"") are a known limitation: rule 1 reads the next citation as the
-  // source of the quote before it. See the README's known limitations.
+  // A citation followed on the same line by a speech verb, a colon or a dash
+  // and then a quote introduces that next quote ("A says: "Q1" B says:
+  // "Q2"", "- A: "Q1"\n- B: "Q2""), so it never takes the quote before it
+  // under rule 1 or 3. A citation alone on its own line above its quote (a
+  // heading) is a known limitation: rule 1 reads it as the source of the
+  // quote before it. See the README's known limitations.
   // A quote is unclear only between citations naming different hadiths: the
   // same hadith cited twice around one quote is clear. Each citation keeps a
   // clear quote over an unclear one, and otherwise the nearest. An unclear
@@ -529,9 +532,12 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
   // might belong to holds a clear quote of its own.
   // Returns citation start -> { text, dist, clear, others }, where `others`
   // lists the other citations an unclear quote may belong to.
-  const TRAIL_RE = /^[ \t]*[.,]?[ \t]*(?:\n[ \t]*)?(?:[-\u2013\u2014][ \t]*)?/;
-  const CHAIN_RE = /^\s*(?:;|,|&|and|,\s*and)\s*$/i;
-  const SPEECH_RE = /\b(?:says?|said|reports?|reported|adds?|added|narrates?|narrated|states?|stated|records?|recorded|relates?|related|mentions?|mentioned|reads?)\s*[:,]?\s*$/i;
+  const TRAIL_RE = /^[*_]*[ \t]*[.,]?[ \t]*(?:\r?\n[ \t]*(?:>[ \t]*)?)?(?:[-\u2013\u2014][ \t]*)?[*_]*/;
+  const BRACKET_RE = /^[*_]*[ \t]*[.,;:]?[ \t]*(?:\r?\n[ \t]*(?:>[ \t]*)?)?([(\[])/;
+  const CHAIN_RE = /^[*_ \t]*(?:;|,|&|and|,[ \t]*and)[*_ \t]*$/i;
+  const SPEECH_VERBS = '(?:says?|said|reports?|reported|adds?|added|narrates?|narrated|states?|stated|records?|recorded|relates?|related|mentions?|mentioned|reads?)';
+  const SPEECH_RE = new RegExp('\\b' + SPEECH_VERBS + '\\s*[:,]?\\s*$', 'i');
+  const LEADS_RE = new RegExp('^[*_]*[ \\t]*(?:' + SPEECH_VERBS + '[ \\t]*[:,]?|[:\\-\\u2013\\u2014])[ \\t]*[*_]*$', 'i');
   const JOINED_RE = /^\s*(?:,|&|and|,\s*and)?\s*$/i;
   const refOf = c => [c.collectionId, c.numbering, c.volume, c.book, c.number, c.subLetter].join(':');
   function assignQuotes(text) {
@@ -544,12 +550,16 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
       const lead = text.slice(Math.max(0, c.start - 60), c.start);
       return lead.lastIndexOf('(') > lead.lastIndexOf(')') || lead.lastIndexOf('[') > lead.lastIndexOf(']');
     };
+    const leadsNext = c => {
+      const next = quotes.find(q => q.start >= c.end);
+      return !!next && LEADS_RE.test(text.slice(c.end, next.start));
+    };
     const owners = quotes.map(() => null);
     const tied = new Set();
     const introFrom = quotes.map(q => q.end);
 
     const bracketed = quotes.map((q, i) => {
-      const m = /^\s*[.,;:]?\s*([(\[])/.exec(text.slice(q.end, q.end + 20));
+      const m = BRACKET_RE.exec(text.slice(q.end, q.end + 20));
       if (!m) return [];
       const open = q.end + m[0].length - 1;
       const close = text.indexOf(m[1] === '(' ? ')' : ']', open);
@@ -564,11 +574,11 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
     const trailing = quotes.map((q, i) => {
       const gap = TRAIL_RE.exec(text.slice(q.end, q.end + 40))[0];
       const first = citations.find(c => c.start === q.end + gap.length);
-      if (!first) return [];
+      if (!first || leadsNext(first)) return [];
       const list = [first];
       for (const c of citations) {
         if (c.start <= list[list.length - 1].start) continue;
-        if (!CHAIN_RE.test(text.slice(list[list.length - 1].end, c.start))) break;
+        if (!CHAIN_RE.test(text.slice(list[list.length - 1].end, c.start)) || leadsNext(c)) break;
         list.push(c);
       }
       introFrom[i] = Math.max(introFrom[i], list[list.length - 1].end);
@@ -600,7 +610,8 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
       const from = sentenceStart(q.start), to = sentenceEnd(q.end);
       const free = citations.filter(c => !tied.has(c.start) && c.start >= from && c.end <= to);
       const before = free.filter(c => c.end <= q.start && q.start - c.end <= QUOTE_SPAN).pop();
-      const after = free.find(c => c.start >= q.end && c.start - q.end <= QUOTE_SPAN);
+      const next = free.find(c => c.start >= q.end && c.start - q.end <= QUOTE_SPAN);
+      const after = next && !leadsNext(next) ? next : null;
       const list = [before, after].filter(Boolean);
       if (list.length) owners[i] = { list, unclear: list.length === 2 };
     });

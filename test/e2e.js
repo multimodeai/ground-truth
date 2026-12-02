@@ -783,16 +783,31 @@ async function main() {
     // -------------------------------------------------------------------
     // 18. Quote, then source, in real page layouts; never across blocks.
     // -------------------------------------------------------------------
-    console.log('\n[18] Quote, then source: same line, <br> next line, list items; paragraphs never pair');
+    console.log('\n[18] Quote, then source: same line, <br> next line, list items, table rows, quote footers; paragraphs never pair');
     {
+      // Real words are Sunnah.com's own English for each hadith (recorded in
+      // test/fixtures/sunnah-refs.json); the "dates on Friday" saying is made up.
       const FAKE = 'Whoever eats dates on Friday will enter paradise without reckoning.';
       const QR = 'Search for the Night of Qadr in the odd nights of the last ten days of Ramadan.';
+      const B1 = 'The reward of deeds depends upon the intentions and every person will get the reward';
+      const M223 = 'Cleanliness is half of faith, and praise fills the scale.';
       const html = `<!doctype html><html><body>
         <p id="same">The Prophet said: "${FAKE}" Sahih al-Bukhari 1</p>
         <p id="br">"${FAKE}"<br>- Sahih al-Bukhari 1</p>
         <ul id="list"><li>"${QR}" - Sahih al-Bukhari 2017</li><li>"${FAKE}" - Sahih al-Bukhari 1</li></ul>
         <div id="blocks"><p>Intentions are discussed in Sahih al-Bukhari 1.</p><p>"${FAKE}" is a popular saying with no source.</p></div>
         <div id="nextp"><p>"${FAKE}"</p><p>Sahih al-Bukhari 1</p></div>
+        <ul id="brlist"><li>(Sahih al-Bukhari 1) "${B1}"</li><li>(Sahih Muslim 223) "${M223}"</li></ul>
+        <table id="row"><tr>
+          <td>"${FAKE}"</td>
+          <td>Sahih al-Bukhari 1</td>
+        </tr>
+        <tr>
+          <td>"${QR}"</td>
+          <td>Sahih al-Bukhari 2017</td>
+        </tr></table>
+        <blockquote id="bq">"${FAKE}"<footer>- Sahih al-Bukhari 1</footer></blockquote>
+        <figure id="fig"><blockquote>"${FAKE}"</blockquote><figcaption>\u2014 Sahih al-Bukhari 1</figcaption></figure>
       </body></html>`;
       const page = await newHadithPage(browser, html);
       const texts = async (sel) => (await getBadges(page, sel)).map(b => b.text).join(' ');
@@ -801,6 +816,35 @@ async function main() {
       ok('list of quote-then-source items: each checked against its own source', await texts('#list') === '✓ !', await texts('#list'));
       ok('a quote in the next paragraph is never checked against the citation above it', await texts('#blocks') === '✓', await texts('#blocks'));
       ok('a source in the next paragraph is never paired with the quote above it', await texts('#nextp') === '✓', await texts('#nextp'));
+      ok('two list items with a bracketed source before each quote: each keeps its own quote', await texts('#brlist') === '✓ ✓', await texts('#brlist'));
+      ok('table rows: a quote is checked against the source in the next cell, never the next row', await texts('#row') === '! ✓', await texts('#row'));
+      ok('blockquote with its own footer: made-up words get !', await texts('#bq') === '!', await texts('#bq'));
+      ok('figure with a figcaption: made-up words get !', await texts('#fig') === '!', await texts('#fig'));
+      await page.close();
+    }
+    {
+      // The right-click panel: the browser passes the selected text with its
+      // line breaks removed, so the two paragraphs below would run together.
+      // The panel reads the page's own selection, which keeps them apart.
+      const FAKE = 'Whoever eats dates on Friday will enter paradise without reckoning.';
+      const page = await browser.newPage();
+      await page.setContent(`<!doctype html><html><body><div id="sel"><p>Intentions are discussed in Sahih al-Bukhari 1.</p><p>"${FAKE}" is a popular saying with no source.</p></div></body></html>`);
+      await installLookup(page, 'up');
+      for (const f of ['quran-data.js', 'checker.js', 'hadith-data.js', 'hadith-checker.js', 'hadith-view.js', 'inject-selection.js']) {
+        await page.addScriptTag({ path: path.join(EXT_DIR, f) });
+      }
+      await page.evaluate(() => {
+        const range = document.createRange();
+        range.selectNodeContents(document.getElementById('sel'));
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      });
+      await page.evaluate((t) => window.__groundTruthShowSelectionResult(t), `Intentions are discussed in Sahih al-Bukhari 1."${FAKE}" is a popular saying with no source.`);
+      await wait(400);
+      const panelText = await page.$eval('#ground-truth-selection-panel', el => el.textContent);
+      ok('right-click panel: a quote in the next selected paragraph is never checked against the citation above it',
+        /REFERENCE FOUND/.test(panelText) && !/WORDS NOT IN THIS HADITH/.test(panelText), panelText);
       await page.close();
     }
   } finally {
