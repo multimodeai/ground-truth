@@ -502,13 +502,17 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
   //   1. Quote, then source (the way people usually write it): a citation
   //      that comes right after a quote belongs to that quote, bracketed or
   //      not: "Q" (Bukhari 1), "Q." Sahih al-Bukhari 1, "Q" - Sahih
-  //      al-Bukhari 1, or the citation on the next line, with or without a
-  //      dash. Only markdown emphasis (* or _), closing punctuation (. or
-  //      ,), spaces, at most one line break (with a markdown "> " after it)
-  //      and a dash may sit between them; a blank line (a paragraph or page
-  //      block) never does. Citations joined to it ("(Bukhari 1; Muslim
-  //      1907)") share the quote. This always wins: the words are checked
-  //      against the citation that follows them.
+  //      al-Bukhari 1, "Q" - (Bukhari 1), "Q" *(Bukhari 1)*, "Q" -
+  //      [Sahih al-Bukhari 1](link), or the citation on the next line, with
+  //      or without a dash. Only markdown emphasis (* or _) mixed with
+  //      spaces, closing punctuation, at most one line break (with a
+  //      markdown "> " after it) and one dash may sit between them; a blank
+  //      line (a paragraph or page block) never does. A bracketed citation
+  //      on the next line after a dash ("- (Bukhari 1)") counts only when no
+  //      quote follows it on that line, so a "- (A) "Q"" list keeps each
+  //      quote with its own source. Citations joined to it ("(Bukhari 1;
+  //      Muslim 1907)") share the quote. This always wins: the words are
+  //      checked against the citation that follows them.
   //   2. Source says quote: otherwise, a quote introduced by a speech verb
   //      belongs to the last citation before the verb in that sentence, with
   //      any citations joined to it by "and", "&" or a comma ("A and B both
@@ -532,8 +536,10 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
   // might belong to holds a clear quote of its own.
   // Returns citation start -> { text, dist, clear, others }, where `others`
   // lists the other citations an unclear quote may belong to.
-  const TRAIL_RE = /^[*_]*[ \t]*[.,]?[ \t]*(?:\r?\n[ \t]*(?:>[ \t]*)?)?(?:[-\u2013\u2014][ \t]*)?[*_]*/;
-  const BRACKET_RE = /^[*_]*[ \t]*[.,;:]?[ \t]*(?:\r?\n[ \t]*(?:>[ \t]*)?)?([(\[])/;
+  const afterQuoteRe = (punct, tail) =>
+    new RegExp('^[*_ \\t]*' + punct + '?[*_ \\t]*(\\r?\\n[ \\t]*(?:>[ \\t]*)?)?([-\\u2013\\u2014])?[*_ \\t]*' + tail);
+  const TRAIL_RE = afterQuoteRe('[.,]', '');
+  const BRACKET_RE = afterQuoteRe('[.,;:]', '([(\\[])');
   const CHAIN_RE = /^[*_ \t]*(?:;|,|&|and|,[ \t]*and)[*_ \t]*$/i;
   const SPEECH_VERBS = '(?:says?|said|reports?|reported|adds?|added|narrates?|narrated|states?|stated|records?|recorded|relates?|related|mentions?|mentioned|reads?)';
   const SPEECH_RE = new RegExp('\\b' + SPEECH_VERBS + '\\s*[:,]?\\s*$', 'i');
@@ -562,8 +568,12 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
       const m = BRACKET_RE.exec(text.slice(q.end, q.end + 20));
       if (!m) return [];
       const open = q.end + m[0].length - 1;
-      const close = text.indexOf(m[1] === '(' ? ')' : ']', open);
+      const close = text.indexOf(m[3] === '(' ? ')' : ']', open);
       if (close === -1 || close - open > 200) return [];
+      if (m[1] && m[2]) {
+        const lineEnd = text.indexOf('\n', close);
+        if (quotes.some(o => o.start > close && (lineEnd === -1 || o.start < lineEnd))) return [];
+      }
       const inside = citations.filter(c => c.start > open && c.start < close);
       if (inside.length) introFrom[i] = close + 1;
       return inside;

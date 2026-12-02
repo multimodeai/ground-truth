@@ -844,6 +844,16 @@ const QS_LAYOUTS = [
   ['bold quote, same line', (q, c) => '**' + q + '** ' + c],
   ['italic quote, brackets', (q, c) => '_' + q + '_ (' + c + ')'],
   ['Windows line ending', (q, c) => q + '\r\n' + c],
+  ['dash before brackets', (q, c) => q + ' - (' + c + ')'],
+  ['en dash before brackets', (q, c) => q + ' – (' + c + ')'],
+  ['em dash before brackets', (q, c) => q + ' \u2014 (' + c + ')'],
+  ['bracketed source on the next line after a dash', (q, c) => q + '\n- (' + c + ')'],
+  ['italic brackets', (q, c) => q + ' *(' + c + ')*'],
+  ['bold brackets', (q, c) => q + ' **(' + c + ')**'],
+  ['underscore brackets', (q, c) => q + ' _(' + c + ')_'],
+  ['italic dash and source', (q, c) => q + ' *- ' + c + '*'],
+  ['italic em dash and source', (q, c) => q + ' *\u2014 ' + c + '*'],
+  ['dash before a markdown link', (q, c) => q + ' - [' + c + '](https://sunnah.com/)'],
 ];
 
 for (const [name, layout] of QS_LAYOUTS) {
@@ -856,7 +866,31 @@ for (const [name, layout] of QS_LAYOUTS) {
     assertEqual(bad[0].quote && bad[0].quote.verdict, 'not_in_hadith', name + ': made-up words');
     assertEqual(C.describeHadithResult(bad[0]).badge, '!', name);
   });
+
+  check('quote, then source (' + name + '): checked against the source after it, even after an earlier "said:" citation in the sentence', async () => {
+    // With one citation alone, the nearest-citation fallback pairs it anyway;
+    // an earlier "said:" citation shows that the source after the quote wins.
+    const lead = 'In Sahih Muslim 223 the Prophet said: ';
+    for (const [quote, verdict, badges] of [[Q_B1, 'matches', '✓ ✓'], [Q_MADE_UP, 'not_in_hadith', '✓ !']]) {
+      const text = lead + layout(quote, 'Sahih al-Bukhari 1');
+      const r = await C.checkHadithText(text, { lookup: recordedLookup() });
+      assertEqual(r.length, 2, JSON.stringify(text));
+      assertEqual(r[0].quote, null, 'Muslim 223 is not the source in: ' + JSON.stringify(text));
+      assertEqual(r[1].quote && r[1].quote.verdict, verdict, 'Bukhari 1 in: ' + JSON.stringify(text));
+      assertEqual(r.map(x => C.describeHadithResult(x).badge).join(' '), badges, JSON.stringify(text));
+    }
+  });
 }
+
+check('a "- (Source) "Q"" list keeps each quote with its own source: a bracket after a dash on the next line is not the quote above\'s source when a quote follows it', async () => {
+  for (const [qa, qb, badges] of [[Q_B1, Q_M223, '✓ ✓'], [Q_MADE_UP, Q_M223, '! ✓'], [Q_B1, Q_MADE_UP, '✓ !']]) {
+    const text = '- (Sahih al-Bukhari 1) ' + qa + '\n- (Sahih Muslim 223) ' + qb;
+    const r = await C.checkHadithText(text, { lookup: recordedLookup() });
+    assertEqual(r.length, 2, text);
+    assertEqual(r.map(x => C.describeHadithResult(x).badge).join(' '), badges, JSON.stringify(text));
+    for (const x of r) if (!x.quote || x.quote.unclear) throw new Error(x.raw + ' should be checked against its own quote in: ' + JSON.stringify(text));
+  }
+});
 
 check('quote, then source: the screenshot case ("Q." then the citation) flags made-up words', async () => {
   const r = await C.checkHadithText('The Prophet said: "Whoever eats dates on Friday will enter paradise without reckoning." Sahih al-Bukhari 1', { lookup: recordedLookup() });
