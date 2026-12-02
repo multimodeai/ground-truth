@@ -500,17 +500,13 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
   // whether its words match a hadith (that would always pick the reading
   // most favourable to the text being checked). Clear signals first:
   //   1. "Q" (Citation): a quote followed by a bracketed citation belongs to
-  //      every citation in the brackets ("Q" (Bukhari 1; Muslim 1907)). So
-  //      does a citation right after the quote, separated only by spaces, at
-  //      most one line break and/or a dash, that ends its line or sentence
-  //      ('"Q." Sahih al-Bukhari 1', or '"Q."' then a new line '- Bukhari 1').
+  //      every citation in the brackets ("Q" (Bukhari 1; Muslim 1907)).
   //   2. Citation ... says: "Q": a quote introduced by a speech verb belongs
   //      to the last citation before the verb in that sentence, with any
   //      citations joined to it by "and", "&" or a comma ("A and B both
   //      report: "Q"" is both; "A is about X, while B says: "Q"" is B only).
-  //      A citation inside brackets is an attribution, not a speaker: when
-  //      the nearest citation before the verb is in brackets, the verb ties
-  //      the quote to no citation, and rules 1 and 3 decide.
+  //      A citation inside brackets is an attribution, not a speaker, so it
+  //      is never the one that "says".
   //   When a quote has both, it is unclear which is meant: it goes to all of
   //   them, marked unclear.
   //   3. Otherwise the nearest citation in the same sentence, within
@@ -526,8 +522,6 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
   // lists the other citations an unclear quote may belong to.
   const SPEECH_RE = /\b(?:says?|said|reports?|reported|adds?|added|narrates?|narrated|states?|stated|records?|recorded|relates?|related|mentions?|mentioned|reads?)\s*[:,]?\s*$/i;
   const JOINED_RE = /^\s*(?:,|&|and|,\s*and)?\s*$/i;
-  const TRAIL_GAP_RE = /^[ \t\u00a0]*(?:\r?\n[ \t\u00a0]*)?(?:[-\u2013\u2014][ \t\u00a0]*)?$/;
-  const TRAIL_END_RE = /^[ \t\u00a0]*(?:[.;!?]|\r?\n|$)/;
   const refOf = c => [c.collectionId, c.numbering, c.volume, c.book, c.number, c.subLetter].join(':');
   function assignQuotes(text) {
     const citations = findHadithCitations(text);
@@ -543,14 +537,9 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
     const tied = new Set();
     const introFrom = quotes.map(q => q.end);
 
-    const following = quotes.map((q, i) => {
+    const bracketed = quotes.map((q, i) => {
       const m = /^\s*[.,;:]?\s*([(\[])/.exec(text.slice(q.end, q.end + 20));
-      if (!m) {
-        const next = citations.find(c => c.start >= q.end);
-        if (!next || !TRAIL_GAP_RE.test(text.slice(q.end, next.start)) || !TRAIL_END_RE.test(text.slice(next.end))) return [];
-        introFrom[i] = next.end;
-        return [next];
-      }
+      if (!m) return [];
       const open = q.end + m[0].length - 1;
       const close = text.indexOf(m[1] === '(' ? ')' : ']', open);
       if (close === -1 || close - open > 200) return [];
@@ -563,15 +552,15 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
       const segStart = Math.max(sentenceStart(q.start), i ? introFrom[i - 1] : 0);
       const intro = [];
       if (SPEECH_RE.test(text.slice(segStart, q.start))) {
-        const before = citations.filter(c => c.start >= segStart && c.end <= q.start);
-        for (let k = before.length - 1; k >= 0 && !inBrackets(before[k]); k--) {
+        const before = citations.filter(c => c.start >= segStart && c.end <= q.start && !inBrackets(c));
+        for (let k = before.length - 1; k >= 0; k--) {
           if (intro.length && !JOINED_RE.test(text.slice(before[k].end, intro[0].start))) break;
           intro.unshift(before[k]);
         }
       }
-      const list = intro.concat(following[i]);
+      const list = intro.concat(bracketed[i]);
       if (!list.length) return;
-      owners[i] = { list, unclear: intro.length > 0 && following[i].length > 0 };
+      owners[i] = { list, unclear: intro.length > 0 && bracketed[i].length > 0 };
       list.forEach(c => tied.add(c.start));
     });
 

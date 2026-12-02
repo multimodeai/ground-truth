@@ -763,22 +763,6 @@ check('a bracketed citation that ends one block is not the speaker of the next b
   assertEqual(r[1].verdict, 'ok');
 });
 
-check('a bracketed citation right before "says" or "said" is the one quoted, never an earlier, unrelated citation', async () => {
-  // Found in review: the bracketed citation was skipped, Bukhari 1 got a
-  // false "!" and Muslim 223's own quote was never compared.
-  for (const text of [
-    'Sahih al-Bukhari 1 records it, and another narration (Sahih Muslim 223) says: ' + Q_M223,
-    'Sahih al-Bukhari 1 is about intentions, but in a different hadith (Sahih Muslim 223) the Prophet said: ' + Q_M223,
-  ]) {
-    const r = await C.checkHadithText(text, { lookup: recordedLookup() });
-    assertEqual(r.length, 2);
-    assertEqual(r[0].quote, null, 'Bukhari 1 in: ' + text);
-    assertEqual(r[0].verdict, 'ok');
-    assertEqual(r[1].quote && r[1].quote.verdict, 'matches', 'Muslim 223 in: ' + text);
-    assertEqual(r[1].verdict, 'ok');
-  }
-});
-
 check('the same hadith cited on both sides of a quote is not "unclear": a real quote gets ✓ and a made-up one gets !', async () => {
   // Found in review: both citations showed "? unclear whether this quote
   // belongs to Sahih al-Bukhari 1 or to Sahih al-Bukhari 1", and a made-up
@@ -798,19 +782,38 @@ check('the same hadith cited on both sides of a quote is not "unclear": a real q
   }
 });
 
-check('a citation right after the quote, on the same line or the next line after a dash, is the one quoted, like "(Citation)"', async () => {
-  // Found in review: with no brackets the quote was never compared, and a
-  // made-up quote showed "✓ REFERENCE FOUND".
-  for (const [text, verdict, badge] of [
-    ['The Prophet said: "Whoever eats dates on Friday will enter paradise without reckoning." Sahih al-Bukhari 1', 'not_in_hadith', '!'],
-    ['The Prophet said: "Whoever eats dates on Friday will enter paradise without reckoning."\n- Sahih al-Bukhari 1', 'not_in_hadith', '!'],
-    ['The Prophet said: "The reward of deeds depends upon the intentions and every person will get the reward." Sahih al-Bukhari 1', 'matches', '✓'],
+check('a citation on its own line above its quote is never judged by the previous quote\'s words (no false "!")', async () => {
+  // Found in review: a citation used as the heading of the next quote was
+  // taken as the end of the previous one, so Muslim 223 got "!" for Bukhari
+  // 1's words and Bukhari 1's own quote was never compared.
+  const B1_WORDS = /reward of deeds depends upon the intentions/;
+  for (const text of [
+    'Sahih al-Bukhari 1\n' + Q_B1 + '\nSahih Muslim 223\n' + Q_M223,
+    '- Sahih al-Bukhari 1\n' + Q_B1 + '\n- Sahih Muslim 223\n' + Q_M223,
   ]) {
     const r = await C.checkHadithText(text, { lookup: recordedLookup() });
-    assertEqual(r.length, 1, text);
-    assertEqual(r[0].quote && r[0].quote.verdict, verdict, text);
-    assertEqual(C.describeHadithResult(r[0]).badge, badge, text);
+    assertEqual(r.length, 2, text);
+    for (const x of r) assertEqual(C.describeHadithResult(x).badge === '!', false, x.raw + ' in: ' + JSON.stringify(text));
   }
+  const madeUp = await C.checkHadithText('Sahih al-Bukhari 1\n' + Q_B1 + '\nSahih Muslim 223\n' + Q_MADE_UP, { lookup: recordedLookup() });
+  if (B1_WORDS.test(madeUp[1].quotedPhrase || '')) throw new Error('Muslim 223 was judged by Bukhari 1\'s words');
+  const says = await C.checkHadithText('Sahih al-Bukhari 1 says: "The reward of deeds depends upon the intentions and every person will get the reward."\nSahih Muslim 223\n' + Q_M223, { lookup: recordedLookup() });
+  assertEqual(says[0].quote && says[0].quote.verdict, 'matches', 'Bukhari 1 keeps its own quote');
+  assertEqual(says[0].quote.unclear, undefined, 'Bukhari 1 keeps its own quote');
+  assertEqual(C.describeHadithResult(says[0]).badge, '✓');
+  assertEqual(C.describeHadithResult(says[1]).badge === '!', false, 'Muslim 223');
+});
+
+check('a bracketed aside right after a citation does not take the quote that citation introduces with "says"', async () => {
+  // Found in review: the aside was taken as the speaker, so Bukhari 1 was
+  // never checked and Muslim 223 got "!" for Bukhari 1's words.
+  const real = await C.checkHadithText('Sahih al-Bukhari 1 (see also Sahih Muslim 223) reports: ' + Q_B1, { lookup: recordedLookup() });
+  assertEqual(real[0].quote && real[0].quote.verdict, 'matches', 'Bukhari 1 is judged by its own quote');
+  assertEqual(C.describeHadithResult(real[0]).badge, '✓');
+  assertEqual(C.describeHadithResult(real[1]).badge === '!', false, 'Muslim 223 must not be flagged for Bukhari 1\'s words');
+  const madeUp = await C.checkHadithText('Sahih al-Bukhari 1 (and Sahih Muslim 223) says: ' + Q_MADE_UP, { lookup: recordedLookup() });
+  assertEqual(madeUp[0].quote && madeUp[0].quote.verdict, 'not_in_hadith', 'Bukhari 1 is judged by its own made-up quote');
+  assertEqual(C.describeHadithResult(madeUp[0]).badge, '!');
 });
 
 // ---------------------------------------------------------------------------

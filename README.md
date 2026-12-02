@@ -32,6 +32,14 @@ Exit code 1 means at least one citation has a problem, so an agent or a script c
 - **What gets sent:** Quran checks send nothing. A hadith check sends only the reference (for example `bukhari:1`) to Ground Truth's lookup service, never the page text or the quote; see `PRIVACY.md`. If the service cannot be reached, the result says so and gives an "Open on Sunnah.com" link.
 - **Does not** judge tafsir or fiqh, does not grade hadith itself, does not auto-score an English paraphrase as correct (no single translation is canonical, so that would be a fabricated judgment).
 
+## Known limitations
+
+These apply to the hadith wording check in the extension, the command line and the MCP server alike.
+
+- **Quoted words are compared only when the citation is clearly tied to the quote:** the citation in brackets right after the quote (`"..." (Sahih al-Bukhari 1)`), or a citation that introduces it (`Sahih al-Bukhari 1 says: "..."`). In other layouts the checker still confirms that the reference exists on Sunnah.com, but it may not compare the words, so a made-up quote can be missed. Two common ones: the citation follows the quote without brackets (`"..." Sahih al-Bukhari 1`, or on the next line), or a bracketed citation sits right before "says" (`another narration (Sahih Muslim 223) says: "..."`). In that second layout the words can instead be compared with an earlier citation in the same sentence, which can put a wrong "!" on it. Writing the citation in brackets after the quote gets the words checked.
+- **A citation in brackets on the line above its quote** (`(Sahih al-Bukhari 1)`, then the quote on the next line) is read as belonging to the quote before it. On a page that lists hadiths that way, a quote can be compared with the wrong hadith and shown with "!".
+- **"Unclear which citation is quoted" ("?") can appear even when the citations agree.** When a quote has both a "says" citation and a bracketed citation, for example `Sahih al-Bukhari 1 and Sahih Muslim 223 both report: "..." (Bukhari 1; Muslim 223)`, it is shown as "?" even though both name the same hadiths. A made-up quote in that layout gets "?" rather than "!".
+
 ## Roadmap
 
 Working today: Quran reference and Arabic checks (on device), and hadith reference and wording checks against Sunnah.com through a small lookup service Ground Truth runs, so no user needs a Sunnah.com key.
