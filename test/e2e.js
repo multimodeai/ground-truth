@@ -779,6 +779,30 @@ async function main() {
       await page.click('#hadith-online'); // leave the default on
       await page.close();
     }
+
+    // -------------------------------------------------------------------
+    // 18. Quote, then source, in real page layouts; never across blocks.
+    // -------------------------------------------------------------------
+    console.log('\n[18] Quote, then source: same line, <br> next line, list items; paragraphs never pair');
+    {
+      const FAKE = 'Whoever eats dates on Friday will enter paradise without reckoning.';
+      const QR = 'Search for the Night of Qadr in the odd nights of the last ten days of Ramadan.';
+      const html = `<!doctype html><html><body>
+        <p id="same">The Prophet said: "${FAKE}" Sahih al-Bukhari 1</p>
+        <p id="br">"${FAKE}"<br>- Sahih al-Bukhari 1</p>
+        <ul id="list"><li>"${QR}" - Sahih al-Bukhari 2017</li><li>"${FAKE}" - Sahih al-Bukhari 1</li></ul>
+        <div id="blocks"><p>Intentions are discussed in Sahih al-Bukhari 1.</p><p>"${FAKE}" is a popular saying with no source.</p></div>
+        <div id="nextp"><p>"${FAKE}"</p><p>Sahih al-Bukhari 1</p></div>
+      </body></html>`;
+      const page = await newHadithPage(browser, html);
+      const texts = async (sel) => (await getBadges(page, sel)).map(b => b.text).join(' ');
+      ok('quote then source on the same line, no brackets: made-up words get !', await texts('#same') === '!', await texts('#same'));
+      ok('quote then source on the next line (<br>, dash): made-up words get !', await texts('#br') === '!', await texts('#br'));
+      ok('list of quote-then-source items: each checked against its own source', await texts('#list') === '✓ !', await texts('#list'));
+      ok('a quote in the next paragraph is never checked against the citation above it', await texts('#blocks') === '✓', await texts('#blocks'));
+      ok('a source in the next paragraph is never paired with the quote above it', await texts('#nextp') === '✓', await texts('#nextp'));
+      await page.close();
+    }
   } finally {
     await browser.close();
   }

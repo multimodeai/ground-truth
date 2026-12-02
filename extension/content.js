@@ -259,12 +259,30 @@
     }
   }
 
+  // Elements that start a new block of text on the page. The page text is
+  // built from text nodes; between two blocks (paragraphs, list items, chat
+  // messages) it gets a blank line, and a <br> inside a block becomes one
+  // line break. The hadith check never pairs a quote with a citation across
+  // a blank line, so a quote in one paragraph is never checked against a
+  // citation at the end of the paragraph before it, while "quote, then the
+  // source on the next line" inside one block still works.
+  const BLOCK_TAGS = new Set(['P', 'DIV', 'LI', 'UL', 'OL', 'DL', 'DT', 'DD', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
+    'BLOCKQUOTE', 'PRE', 'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TD', 'TH', 'SECTION', 'ARTICLE', 'HEADER',
+    'FOOTER', 'MAIN', 'ASIDE', 'NAV', 'FIGURE', 'FIGCAPTION', 'HR', 'ADDRESS', 'DETAILS', 'SUMMARY', 'FORM', 'FIELDSET']);
+  function blockOf(node, root) {
+    let el = node.parentElement;
+    while (el && el !== root && !BLOCK_TAGS.has(el.tagName)) el = el.parentElement;
+    return el || root;
+  }
+
   function walkTextNodes(root) {
     const badges = [];
     let full = '';
+    let pendingBreak = false;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
         if (node.nodeType === Node.ELEMENT_NODE) {
+          if (node.tagName === 'BR') { pendingBreak = true; return NodeFilter.FILTER_SKIP; }
           if (EXCLUDE_TAGS.has(node.tagName)) return NodeFilter.FILTER_REJECT;
           if (node.classList?.contains(EXCLUDE_CLASS)) {
             // Record the badge's position in the page text before skipping its
@@ -290,8 +308,13 @@
       }
     });
     const map = [];
-    let node;
+    let node, prevBlock = null;
     while ((node = walker.nextNode())) {
+      const block = blockOf(node, root);
+      if (prevBlock && block !== prevBlock) full += '\n\n';
+      else if (pendingBreak) full += '\n';
+      pendingBreak = false;
+      prevBlock = block;
       const len = node.nodeValue.length;
       map.push({ node, start: full.length, end: full.length + len });
       full += node.nodeValue;

@@ -498,21 +498,30 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
 
   // Which citation a quote belongs to is decided by position only, never by
   // whether its words match a hadith (that would always pick the reading
-  // most favourable to the text being checked). Clear signals first:
-  //   1. "Q" (Citation): a quote followed by a bracketed citation belongs to
-  //      every citation in the brackets ("Q" (Bukhari 1; Muslim 1907)).
-  //   2. Citation ... says: "Q": a quote introduced by a speech verb belongs
-  //      to the last citation before the verb in that sentence, with any
-  //      citations joined to it by "and", "&" or a comma ("A and B both
+  // most favourable to the text being checked).
+  //   1. Quote, then source (the way people usually write it): a citation
+  //      that comes right after a quote belongs to that quote, bracketed or
+  //      not: "Q" (Bukhari 1), "Q." Sahih al-Bukhari 1, "Q" - Sahih
+  //      al-Bukhari 1, or the citation on the next line, with or without a
+  //      dash. Only closing punctuation (. or ,), spaces, at most one line
+  //      break and a dash may sit between them; a blank line (a paragraph or
+  //      page block) never does. Citations joined to it ("(Bukhari 1;
+  //      Muslim 1907)") share the quote. This always wins: the words are
+  //      checked against the citation that follows them.
+  //   2. Source says quote: otherwise, a quote introduced by a speech verb
+  //      belongs to the last citation before the verb in that sentence, with
+  //      any citations joined to it by "and", "&" or a comma ("A and B both
   //      report: "Q"" is both; "A is about X, while B says: "Q"" is B only).
   //      A citation inside brackets is an attribution, not a speaker, so it
   //      is never the one that "says".
-  //   When a quote has both, it is unclear which is meant: it goes to all of
-  //   them, marked unclear.
   //   3. Otherwise the nearest citation in the same sentence, within
   //      QUOTE_SPAN characters, leaving out citations rules 1 and 2 already
   //      tie to a quote. With one on each side, the quote goes to both,
   //      marked unclear.
+  // Layouts where the citation comes first and another citation follows the
+  // quote (a citation heading above each quote, "A says: "Q1" B says:
+  // "Q2"") are a known limitation: rule 1 reads the next citation as the
+  // source of the quote before it. See the README's known limitations.
   // A quote is unclear only between citations naming different hadiths: the
   // same hadith cited twice around one quote is clear. Each citation keeps a
   // clear quote over an unclear one, and otherwise the nearest. An unclear
@@ -520,6 +529,8 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
   // might belong to holds a clear quote of its own.
   // Returns citation start -> { text, dist, clear, others }, where `others`
   // lists the other citations an unclear quote may belong to.
+  const TRAIL_RE = /^[ \t]*[.,]?[ \t]*(?:\n[ \t]*)?(?:[-\u2013\u2014][ \t]*)?/;
+  const CHAIN_RE = /^\s*(?:;|,|&|and|,\s*and)\s*$/i;
   const SPEECH_RE = /\b(?:says?|said|reports?|reported|adds?|added|narrates?|narrated|states?|stated|records?|recorded|relates?|related|mentions?|mentioned|reads?)\s*[:,]?\s*$/i;
   const JOINED_RE = /^\s*(?:,|&|and|,\s*and)?\s*$/i;
   const refOf = c => [c.collectionId, c.numbering, c.volume, c.book, c.number, c.subLetter].join(':');
@@ -548,20 +559,40 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
       return inside;
     });
 
-    quotes.forEach((q, i) => {
-      const segStart = Math.max(sentenceStart(q.start), i ? introFrom[i - 1] : 0);
-      const intro = [];
-      if (SPEECH_RE.test(text.slice(segStart, q.start))) {
-        const before = citations.filter(c => c.start >= segStart && c.end <= q.start && !inBrackets(c));
-        for (let k = before.length - 1; k >= 0; k--) {
-          if (intro.length && !JOINED_RE.test(text.slice(before[k].end, intro[0].start))) break;
-          intro.unshift(before[k]);
-        }
+    // Rule 1, unbracketed form: the citation starting right after the quote,
+    // plus any citations chained to it.
+    const trailing = quotes.map((q, i) => {
+      const gap = TRAIL_RE.exec(text.slice(q.end, q.end + 40))[0];
+      const first = citations.find(c => c.start === q.end + gap.length);
+      if (!first) return [];
+      const list = [first];
+      for (const c of citations) {
+        if (c.start <= list[list.length - 1].start) continue;
+        if (!CHAIN_RE.test(text.slice(list[list.length - 1].end, c.start))) break;
+        list.push(c);
       }
-      const list = intro.concat(bracketed[i]);
-      if (!list.length) return;
-      owners[i] = { list, unclear: intro.length > 0 && bracketed[i].length > 0 };
-      list.forEach(c => tied.add(c.start));
+      introFrom[i] = Math.max(introFrom[i], list[list.length - 1].end);
+      return list;
+    });
+
+    quotes.forEach((q, i) => {
+      const after = bracketed[i].concat(trailing[i].filter(c => !bracketed[i].includes(c)));
+      if (after.length) {
+        owners[i] = { list: after, unclear: false };
+        after.forEach(c => tied.add(c.start));
+        return;
+      }
+      const segStart = Math.max(sentenceStart(q.start), i ? introFrom[i - 1] : 0);
+      if (!SPEECH_RE.test(text.slice(segStart, q.start))) return;
+      const before = citations.filter(c => c.start >= segStart && c.end <= q.start && !inBrackets(c) && !tied.has(c.start));
+      const intro = [];
+      for (let k = before.length - 1; k >= 0; k--) {
+        if (intro.length && !JOINED_RE.test(text.slice(before[k].end, intro[0].start))) break;
+        intro.unshift(before[k]);
+      }
+      if (!intro.length) return;
+      owners[i] = { list: intro, unclear: false };
+      intro.forEach(c => tied.add(c.start));
     });
 
     quotes.forEach((q, i) => {
