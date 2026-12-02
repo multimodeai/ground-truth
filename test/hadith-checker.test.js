@@ -854,6 +854,9 @@ const QS_LAYOUTS = [
   ['italic dash and source', (q, c) => q + ' *- ' + c + '*'],
   ['italic em dash and source', (q, c) => q + ' *\u2014 ' + c + '*'],
   ['dash before a markdown link', (q, c) => q + ' - [' + c + '](https://sunnah.com/)'],
+  ['next line, "*" bullet', (q, c) => q + '\n* ' + c],
+  ['next line, "+" bullet', (q, c) => q + '\n+ ' + c],
+  ['nested "*" list item under the quote', (q, c) => '* ' + q + '\n  * ' + c],
 ];
 
 for (const [name, layout] of QS_LAYOUTS) {
@@ -894,6 +897,33 @@ for (const [name, layout] of STAR_LISTS) {
   check('a ' + name + ': a "*" or "+" bullet is not emphasis, so the next item\'s source never takes the quote above it', async () => {
     // Found in review: the bullet was read as markdown emphasis, so Muslim 223
     // got "!" for Bukhari 1's words and a made-up first quote was missed.
+    for (const [qa, qb, badges] of [[Q_B1, Q_M223, '✓ ✓'], [Q_MADE_UP, Q_M223, '! ✓'], [Q_B1, Q_MADE_UP, '✓ !']]) {
+      const text = layout('Sahih al-Bukhari 1', qa, 'Sahih Muslim 223', qb);
+      const r = await C.checkHadithText(text, { lookup: recordedLookup() });
+      assertEqual(r.length, 2, text);
+      assertEqual(r.map(x => C.describeHadithResult(x).badge).join(' '), badges, JSON.stringify(text));
+      for (const x of r) if (!x.quote || x.quote.unclear) throw new Error(x.raw + ' should be checked against its own quote in: ' + JSON.stringify(text));
+    }
+  });
+}
+
+const SOURCE_LINE_LISTS = [
+  ['"- Source "Q"" list', (a, qa, b, qb) => '- ' + a + ' ' + qa + '\n- ' + b + ' ' + qb],
+  ['"* Source "Q"" list', (a, qa, b, qb) => '* ' + a + ' ' + qa + '\n* ' + b + ' ' + qb],
+  ['numbered "1. Source "Q"" list', (a, qa, b, qb) => '1. ' + a + ' ' + qa + '\n2. ' + b + ' ' + qb],
+  ['"Source "Q"" lines with no bullet', (a, qa, b, qb) => a + ' ' + qa + '\n' + b + ' ' + qb],
+  ['"- **Source** "Q"" list', (a, qa, b, qb) => '- **' + a + '** ' + qa + '\n- **' + b + '** ' + qb],
+  ['"- **Source:** "Q"" list', (a, qa, b, qb) => '- **' + a + ':** ' + qa + '\n- **' + b + ':** ' + qb],
+  ['"1. **Source:** "Q"" list', (a, qa, b, qb) => '1. **' + a + ':** ' + qa + '\n2. **' + b + ':** ' + qb],
+  ['"- Source says that "Q"" list', (a, qa, b, qb) => '- ' + a + ' says that ' + qa + '\n- ' + b + ' says that ' + qb],
+  ['"(Source) "Q"" lines with no bullet', (a, qa, b, qb) => '(' + a + ') ' + qa + '\n(' + b + ') ' + qb],
+];
+
+for (const [name, layout] of SOURCE_LINE_LISTS) {
+  check('a ' + name + ': a source with a quote after it on its own line is that quote\'s source, never the source of the quote above', async () => {
+    // Found in review: with "-" bullets or none, Muslim 223 got "!" for
+    // Bukhari 1's words and a made-up first quote was missed, while the same
+    // list with "*" bullets was checked correctly.
     for (const [qa, qb, badges] of [[Q_B1, Q_M223, '✓ ✓'], [Q_MADE_UP, Q_M223, '! ✓'], [Q_B1, Q_MADE_UP, '✓ !']]) {
       const text = layout('Sahih al-Bukhari 1', qa, 'Sahih Muslim 223', qb);
       const r = await C.checkHadithText(text, { lookup: recordedLookup() });
