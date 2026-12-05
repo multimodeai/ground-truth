@@ -1,40 +1,55 @@
 # Privacy policy
 
-Ground Truth does not collect, store, or track anything about you. One check does send a small piece of text to an external, public API - read exactly which one and why below, rather than take a blanket claim on faith.
+Ground Truth does not collect, store, or track anything about you. One check, the hadith reference check, sends a hadith reference (for example `bukhari:1`) to a lookup service run for Ground Truth. Read exactly what and why below, rather than take a blanket claim on faith.
 
 ## Quran checking: fully local, no network call
 
-On the sites it's permitted to run on (ChatGPT, Claude, Gemini, Grok, Google AI Mode, Perplexity, Meta AI), the extension reads the visible text of the page, entirely in your own browser, to find Quran citations and check them. That check runs against the Tanzil Project's Uthmani Quran text, which is bundled directly inside the extension (`extension/quran-data.js`) - there is no live network request involved in checking a Quran citation. Nothing about the page you're on, what you searched for, or what an AI said to you is sent anywhere for this check.
+On the sites it's permitted to run on (ChatGPT, Claude, Gemini, Grok, Google AI Mode, Perplexity, Meta AI), the extension reads the visible text of the page, entirely in your own browser, to find citations. Quran citations are checked against the Tanzil Project's Uthmani Quran text, which is bundled inside the extension (`extension/quran-data.js`). No network request is involved in checking a Quran citation.
 
-The same is true for the right-click "Check with Ground Truth" feature on any selected text on any page, and for the toolbar popup: the Quran check runs locally, on-demand, against the same bundled data.
+The same is true for the right-click "Check with Ground Truth" feature and the toolbar popup.
 
-## Hadith checking: one real network call, disclosed plainly
+## Hadith checking: the reference only, on by default, can be switched off
 
-If the text you're checking cites a hadith AND quotes its wording nearby, Ground Truth sends **only that quoted phrase** (not the surrounding page, not the citation itself, not anything else) to `hadeethenc.com`'s public search API, to check whether a hadith with that wording exists in their public Hadith Encyclopedia. This is the only network call this project makes anywhere, and it only happens when a hadith quote is actually present - checking a Quran citation, or a hadith citation with no quote nearby, never triggers it.
+To check whether a hadith citation such as "Sahih Muslim 5027" exists, and to compare quoted words with that hadith, Ground Truth needs Sunnah.com's data. Sunnah.com does not allow its API key to be shipped inside an app, so the extension asks a small lookup service run for Ground Truth (`hadith-lookup.multimodeai.com`, code in `lookup-service/`), which holds the key and its own copy of the answers.
 
-What this means concretely: that specific snippet of text is visible to hadeethenc.com's server, the same way it would be for any web search you typed yourself. No cookies, no identifier, no account association are sent alongside it - it's a single anonymous request. This does not (yet) confirm whether a specific collection+number reference (e.g. "is this really Bukhari #1234") is correct - that still requires data access this project doesn't have (see below).
+**Exactly what is sent:** the Sunnah.com reference for each hadith citation found, in the form `collection:number`, for example `bukhari:1` or `muslim:809 a`. At most 20 references per request, sent from the extension's background script.
+
+**What is never sent:** the page's text, the quoted words, your question, the AI's answer, the page address, cookies, or any identifier. The quoted words are compared with the hadith text in your browser, after the lookup returns.
+
+**What the service sees anyway:** like any web request, it arrives from your IP address. The service uses the address only for its per-address rate limit (which slows down anyone sending many requests from one address) and keeps no request logs: no references, no addresses.
+
+**What comes back:** for each reference, whether it exists on Sunnah.com and, if it does, that hadith's Arabic and English text, book number and any grades it lists. Nothing is stored by the extension beyond the open page.
+
+**Switching it off:** the toolbar popup has a switch, "Check hadith references on Sunnah.com", on by default. Switched off, nothing is sent; hadith citations get a "not checked" marker with a Sunnah.com link to check by hand. The switch's state is saved with `chrome.storage.local` on your device, which is the only thing Ground Truth stores.
+
+**If the service is down:** hadith citations get a "reference check unavailable" marker with an "Open on Sunnah.com" link. Nothing else changes.
+
+## The command-line checker and the MCP server
+
+The npm package (`mcp-server/`: the `ground-truth` command and the MCP server) runs on your own machine, with your own AI tooling. Quran checks are fully local. For hadith citations it sends the same thing the extension does, the references only, to the same lookup service. Alternatives:
+
+- set `SUNNAH_API_KEY` to your own Sunnah.com API key, and it calls `api.sunnah.com` directly instead (answers are cached on your disk for up to 30 days);
+- use `--offline` (or `GROUND_TRUTH_LOOKUP=off`), and nothing is sent at all.
+
+When quoted words do not match the cited hadith, the command line and MCP server may also send **that quoted phrase** to `hadeethenc.com`'s public search API, to suggest where the words come from. Switch that off with `--no-hadeethenc` (or `GROUND_TRUTH_HADEETHENC=off`). The browser extension never does this.
 
 ## What Ground Truth does NOT do
 
 - No analytics, no telemetry, no tracking pixels, no third-party scripts loaded onto any page.
-- No account, no login, no user identifier of any kind, on either check.
+- No account, no login, no user identifier of any kind.
 - No browsing history is read, stored, or transmitted.
 - No remote code execution (disallowed by Manifest V3 itself, but worth stating plainly).
-- Collection+number hadith verification (e.g. confirming a specific Bukhari/Muslim reference number) is not implemented yet - that needs sunnah.com/dorar.net data access, not yet granted. No network call happens for this part; it's an honest "not yet available" result, not a guess.
-
-## The MCP server
-
-The MCP server (`mcp-server/`) is a separate component from the browser extension, run locally on your own machine by you, for use with your own AI tooling (Claude Desktop, Claude Code, Cursor, etc.). It communicates over local stdio with the MCP client that launched it, and makes the same single hadeethenc.com call described above, only when a hadith quote is present to check - otherwise it sends nothing over the network.
 
 ## Permissions, explained
 
 - `activeTab`, `scripting` - needed to read the current page's text and insert the small inline check marks.
 - `contextMenus` - needed for the right-click "Check with Ground Truth" option.
-- Host permissions (the specific AI sites listed above, plus `hadeethenc.com` for the hadith quote-check) - needed so the extension can automatically scan those pages and make that one lookup. Not granted access to any other site.
+- `storage` - saves the on/off switch for the online hadith check, on your device.
+- Host permissions (the specific AI sites listed above) - needed so the extension can automatically scan those pages. Not granted access to any other site. The lookup service is reached without a site permission: it answers with open cross-origin (CORS) headers.
 
 ## Changes
 
-If this changes further - for example, once sunnah.com/dorar.net access is granted for collection+number verification - this file gets updated first, and the change gets named plainly, not buried.
+If what is sent ever changes, this file is updated first, and the change is named plainly, not buried.
 
 ## Contact
 

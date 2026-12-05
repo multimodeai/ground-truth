@@ -9,10 +9,11 @@
 // that genuinely cannot be shared is copied straight through, so there is
 // exactly one place to edit.
 //
-// The extension's own JS needs no per-browser variants: content.js, popup.js
-// and inject-selection.js touch no extension APIs at all, and background.js
-// is written against the callback convention both browsers implement (see
-// the long comment on callApi() there).
+// The extension's own JS needs no per-browser variants: the content-side
+// scripts use only chrome.runtime.sendMessage and chrome.storage.local in
+// their callback form, and background.js is written against the callback
+// convention both browsers implement (see the long comment on callApi()
+// there).
 const fs = require('fs');
 const path = require('path');
 
@@ -46,16 +47,16 @@ manifest.browser_specific_settings = {
   gecko: {
     id: GECKO_ID,
     strict_min_version: STRICT_MIN_VERSION,
-    // AMO now requires every extension to state its data collection up front,
-    // and "none" is the literal, accurate answer for what the manifest above
-    // actually loads: quran-data.js ships the full Quran text in the package,
-    // so the Quran path resolves every citation locally and the extension
-    // makes no network request of any kind. (extension/hadith-checker.js does
-    // call hadeethenc.com, but it is deliberately NOT in content_scripts and
-    // is not copied into this build - it currently ships only via the MCP
-    // server. If it is ever added to the extension, this key stops being
-    // true and must change with it.)
-    data_collection_permissions: { required: ['none'] },
+    // AMO requires every extension to state its data collection up front.
+    // Quran checks run entirely in the browser (quran-data.js ships the full
+    // text), but the hadith reference check sends the citation's reference
+    // (for example "bukhari:1"), taken from the page, to Ground Truth's
+    // lookup service. That is website content in Mozilla's categories, and
+    // it is on by default, so it is declared as required. Users can still
+    // switch the online check off in the popup; nothing else is collected.
+    // If the hadith check ever stops leaving the device, this goes back to
+    // ['none'].
+    data_collection_permissions: { required: ['websiteContent'] },
   },
   // Deliberately no "gecko_android" key. AMO's signing endpoint treats its
   // PRESENCE, not any strict_max_version trick, as the sole opt-in to Android
@@ -73,13 +74,15 @@ fs.rmSync(DEST, { recursive: true, force: true });
 fs.mkdirSync(DEST, { recursive: true });
 
 // Everything the browser actually loads. Listed explicitly rather than
-// copying the whole directory: extension/ also holds README.md and the
-// hadith checker (which the manifest does not yet load), and an AMO reviewer
-// should not be handed files the extension does not use.
+// copying the whole directory: extension/ also holds README.md, and an AMO
+// reviewer should not be handed files the extension does not use.
 const FILES = [
   'background.js',
   'checker.js',
   'content.js',
+  'hadith-checker.js',
+  'hadith-data.js',
+  'hadith-view.js',
   'inject-selection.js',
   'popup.html',
   'popup.js',

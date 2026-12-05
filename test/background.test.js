@@ -19,6 +19,8 @@ const path = require('path');
 const vm = require('vm');
 
 const SOURCE = fs.readFileSync(path.join(__dirname, '../extension/background.js'), 'utf8');
+// The npm package's published default: the extension must call the same service.
+const { DEFAULT_LOOKUP_URL } = require('../mcp-server/lookup');
 
 let pass = 0, fail = 0;
 const failures = [];
@@ -51,7 +53,7 @@ function assertTrue(actual, msg) {
 // callbacks. Callbacks always fire asynchronously, as the real APIs do - a
 // synchronous callback would mask precisely the ordering bug under test.
 // ---------------------------------------------------------------------------
-function makeBrowser({ mode, failMenuCreateWith = null }) {
+function makeBrowser({ mode, failMenuCreateWith = null, onlineSetting = true, fetchImpl = null }) {
   const calls = [];
   // Records the true async interleaving: a call is only "ended" once its
   // callback has actually run, so a second call starting before the first
@@ -81,6 +83,12 @@ function makeBrowser({ mode, failMenuCreateWith = null }) {
       getManifest: () => ({ version: '0.0.0-test' }),
       onInstalled: { addListener: (fn) => { listeners.onInstalled = fn; } },
       onStartup: { addListener: (fn) => { listeners.onStartup = fn; } },
+      onMessage: { addListener: (fn) => { listeners.onMessage = fn; } },
+    },
+    storage: {
+      local: {
+        get: (defaults, cb) => settle('storage.get', { ...defaults, hadithOnlineCheck: onlineSetting })(cb),
+      },
     },
     contextMenus: {
       removeAll: (cb) => settle('removeAll')(cb),
@@ -99,8 +107,17 @@ function makeBrowser({ mode, failMenuCreateWith = null }) {
   };
 
   const logs = [];
+  const fetches = [];
+  const fetch = async (url, init) => {
+    fetches.push({ url, init });
+    if (!fetchImpl) throw new Error('no network in this test');
+    return fetchImpl(url, init);
+  };
   const sandbox = {
     chrome,
+    fetch,
+    AbortController,
+    clearTimeout,
     console: {
       log: (...a) => logs.push({ level: 'log', args: a }),
       warn: (...a) => logs.push({ level: 'warn', args: a }),
@@ -114,7 +131,16 @@ function makeBrowser({ mode, failMenuCreateWith = null }) {
   vm.createContext(sandbox);
   vm.runInContext(SOURCE, sandbox);
 
-  return { calls, logs, listeners };
+  return { calls, logs, listeners, fetches };
+}
+
+// Sends one lookup message the way a content script would and waits for the
+// asynchronous answer.
+function sendLookup(browser, message) {
+  return new Promise((resolve) => {
+    const keepOpen = browser.listeners.onMessage(message, { id: 'test-extension-id' }, resolve);
+    if (keepOpen !== true) resolve({ notHandled: true, keepOpen });
+  });
 }
 
 const tick = () => new Promise((r) => setTimeout(r, 60));
@@ -177,7 +203,7 @@ async function run() {
       assertEqual(props.length, 2, 'expected exactly two executeScript calls');
       assertEqual(
         props[0].injection.files.join(','),
-        'quran-data.js,checker.js,inject-selection.js',
+        'quran-data.js,checker.js,hadith-data.js,hadith-checker.js,hadith-view.js,inject-selection.js',
         'first injection should load the checker files',
       );
       assertTrue(typeof props[1].injection.func === 'function', 'second injection should call the entry point');
@@ -213,6 +239,53 @@ async function run() {
     check(`[${mode}] ignores clicks on other menu items and tabs with no id`, () => {
       const injected = d.calls.slice(beforeOther).filter((x) => x.name === 'executeScript');
       assertEqual(injected.length, 0, 'should not inject for a foreign menu id or a tab without an id');
+    });
+
+    // -- hadith reference lookups ----------------------------------------------
+    const okResponse = { ok: true, status: 200, json: async () => ({ count: 1, missing: ['bukhari:9999'], data: [{ collection: 'bukhari', hadithNumber: '1' }] }) };
+    const h = makeBrowser({ mode, fetchImpl: async () => okResponse });
+    const answer = await sendLookup(h, { type: 'ground-truth-hadith-lookup', refs: ['bukhari:1', 'muslim:809 a', 'bukhari:9999'] });
+
+    check(`[${mode}] lookup: asks the same lookup service as the npm package, with the references only, no cookies`, () => {
+      assertEqual(h.fetches.length, 1, 'one request');
+      assertEqual(h.fetches[0].url, DEFAULT_LOOKUP_URL + '/v1/refs?refs=bukhari%3A1,muslim%3A809%20a,bukhari%3A9999');
+      assertEqual(h.fetches[0].init.credentials, 'omit');
+      assertEqual(h.fetches[0].init.method, 'GET');
+    });
+
+    check(`[${mode}] lookup: passes the service's answer back to the page`, () => {
+      assertEqual(answer.data[0].hadithNumber, '1');
+      assertEqual(answer.missing[0], 'bukhari:9999');
+    });
+
+    const bad = await sendLookup(h, { type: 'ground-truth-hadith-lookup', refs: ['bukhari:1', 'The Prophet said "Cleanliness is half of faith"'] });
+    check(`[${mode}] lookup: refuses anything that is not a reference, and sends nothing`, () => {
+      assertTrue(/not a list of hadith references/.test(bad.error || ''), 'expected a refusal, got ' + JSON.stringify(bad));
+      assertEqual(h.fetches.length, 1, 'no second request');
+    });
+
+    const tooMany = await sendLookup(h, { type: 'ground-truth-hadith-lookup', refs: Array.from({ length: 21 }, (_, i) => 'bukhari:' + (i + 1)) });
+    check(`[${mode}] lookup: refuses more than 20 references`, () => {
+      assertTrue(!!tooMany.error, 'expected a refusal');
+      assertEqual(h.fetches.length, 1);
+    });
+
+    const off = makeBrowser({ mode, onlineSetting: false, fetchImpl: async () => okResponse });
+    const offAnswer = await sendLookup(off, { type: 'ground-truth-hadith-lookup', refs: ['bukhari:1'] });
+    check(`[${mode}] lookup: switched off in the popup means no request at all`, () => {
+      assertTrue(/switched off/.test(offAnswer.error || ''), JSON.stringify(offAnswer));
+      assertEqual(off.fetches.length, 0);
+    });
+
+    const down = makeBrowser({ mode, fetchImpl: async () => { throw new TypeError('Failed to fetch'); } });
+    const downAnswer = await sendLookup(down, { type: 'ground-truth-hadith-lookup', refs: ['bukhari:1'] });
+    check(`[${mode}] lookup: service down gives a plain error the page turns into "reference check unavailable"`, () => {
+      assertEqual(downAnswer.error, 'the lookup service could not be reached.');
+    });
+
+    const other = await sendLookup(h, { type: 'something-else' });
+    check(`[${mode}] lookup: ignores messages that are not lookups`, () => {
+      assertTrue(other.notHandled === true, 'should not claim other messages');
     });
 
     // -- failure path --------------------------------------------------------

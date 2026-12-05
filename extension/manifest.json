@@ -1,15 +1,15 @@
 {
   "manifest_version": 3,
   "name": "Ground Truth",
-  "version": "0.9.3",
-  "description": "Checks whether an AI's Quran citations exist and match the real Arabic text. Reference validity only, no tafsir or hadith yet.",
+  "version": "0.10.0",
+  "description": "Checks an AI's Quran and hadith citations: does the reference exist, do quoted words match? Hadith via Sunnah.com, reference only.",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
   },
-  "permissions": ["contextMenus", "scripting", "activeTab"],
+  "permissions": ["contextMenus", "scripting", "activeTab", "storage"],
   "host_permissions": [
     "https://chatgpt.com/*",
     "https://chat.openai.com/*",
@@ -35,7 +35,7 @@
         "https://www.perplexity.ai/*",
         "https://www.meta.ai/*"
       ],
-      "js": ["quran-data.js", "checker.js", "content.js"],
+      "js": ["quran-data.js", "checker.js", "hadith-data.js", "hadith-checker.js", "hadith-view.js", "content.js"],
       "run_at": "document_idle"
     }
   ],

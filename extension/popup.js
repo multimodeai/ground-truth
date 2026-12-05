@@ -1,10 +1,17 @@
+const onlineBox = document.getElementById('hadith-online');
+window.GroundTruthHadithView.getOnlineSetting().then(on => { onlineBox.checked = on; });
+onlineBox.addEventListener('change', () => window.GroundTruthHadithView.setOnlineSetting(onlineBox.checked));
+
+let checkRun = 0;
 document.getElementById('check').addEventListener('click', () => {
+  const run = ++checkRun;
   const text = document.getElementById('input').value;
   const results = window.GroundTruthChecker.checkText(text);
+  const hadithCitations = window.GroundTruthHadithChecker.findHadithCitations(text);
   const out = document.getElementById('results');
 
-  if (!results.length) {
-    out.innerHTML = '<div class="hint">No Quran citation detected.</div>';
+  if (!results.length && !hadithCitations.length) {
+    out.innerHTML = '<div class="hint">No Quran or hadith citation detected.</div>';
     return;
   }
 
@@ -30,5 +37,13 @@ document.getElementById('check').addEventListener('click', () => {
                  <div class="arabic" style="margin-top:4px; padding:6px; background:#F5F1EB; border-radius:6px;">${window.GroundTruthChecker.renderWordDiffHtml(r.arabicCheck.wordDiff, 'light')}</div>
                </details>` : ''}`}
       </div>`;
-  }).join('');
+  }).join('') + (hadithCitations.length ? '<div class="row hint" id="hadith-pending">Checking hadith references on Sunnah.com…</div>' : '');
+
+  if (hadithCitations.length) {
+    window.GroundTruthHadithView.check(text).then(hadithResults => {
+      const slot = document.getElementById('hadith-pending');
+      if (!slot || run !== checkRun) return; // a newer check replaced these results
+      window.GroundTruthHadithView.replaceWithHtml(slot, hadithResults.map(r => `<div class="row hadith-row">${window.GroundTruthHadithView.renderHtml(r, 'light')}</div>`).join(''));
+    });
+  }
 });

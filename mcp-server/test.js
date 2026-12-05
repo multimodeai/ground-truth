@@ -2,10 +2,15 @@
 // talks to it via the real MCP Client + StdioClientTransport, exactly how
 // Claude Desktop/Claude Code/Cursor would - not a direct function call into
 // server internals. Run with: node test.js
+//
+// No live network: the server is pointed at a local stand-in for the lookup
+// service that answers from Sunnah.com responses recorded for the tests
+// (../test/fixtures/sunnah-refs.json), and the HadeethEnc hint is off.
 
 const path = require('path');
 const { Client } = require('@modelcontextprotocol/sdk/client/index.js');
 const { StdioClientTransport } = require('@modelcontextprotocol/sdk/client/stdio.js');
+const { startFakeLookupService } = require('./test-helpers');
 
 let pass = 0, fail = 0;
 function ok(label, cond, detail) {
@@ -14,9 +19,11 @@ function ok(label, cond, detail) {
 }
 
 async function main() {
+  const fake = await startFakeLookupService();
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [path.join(__dirname, 'server.js')],
+    env: { ...process.env, GROUND_TRUTH_LOOKUP_URL: fake.url, GROUND_TRUTH_HADEETHENC: 'off', SUNNAH_API_KEY: '' },
   });
   const client = new Client({ name: 'test-client', version: '1.0.0' });
   await client.connect(transport);
@@ -69,28 +76,35 @@ async function main() {
   ok('reports the input as too long, with the actual limit named', /200001/.test(text5) && /200000/.test(text5));
   ok('does NOT misreport an oversized input as simply "no citation detected"', !/No Quran citation detected/.test(text5));
 
-  console.log('\n[7] Hadith citation detection + reference stub, over the real MCP transport');
+  console.log('\n[7] Hadith reference check through the lookup service, over the real MCP transport');
   const r6 = await client.callTool({
     name: 'check_hadith_citation',
-    arguments: { text: 'This is discussed in Sahih al-Bukhari 1234.' },
+    arguments: { text: 'The Prophet said, "The best among you are those who learn the Qur\'an and teach it." (Sahih Muslim 5027). Also Sahih al-Bukhari 5027.' },
   });
   const text6 = r6.content[0].text;
-  ok('detects the citation', /Bukhari/.test(text6) && /1234/.test(text6));
-  ok('reference check is the honest not-yet-available stub, not a guessed verdict', /not yet available/i.test(text6) && /pending/i.test(text6));
+  ok('a wrong-collection citation is reported as not found on Sunnah.com', /Sahih Muslim has no hadith numbered 5027 on Sunnah\.com/.test(text6), text6);
+  ok('the real reference is found, with its Sunnah.com link', /Found on Sunnah\.com: Sahih al-Bukhari 5027/.test(text6) && /https:\/\/sunnah\.com\/bukhari:5027/.test(text6));
+  ok('the lookup service was sent references only', fake.requests.length > 0 && fake.requests.every(q => /^[a-z]+:\d+( [a-z])?$/.test(q)), JSON.stringify(fake.requests));
 
-  console.log('\n[8] Hadith quoted-phrase verification via hadeethenc.com, over the real MCP transport (real network call)');
+  console.log('\n[8] Quoted wording compared with the cited hadith, and a grade shown with its grader');
   const r7 = await client.callTool({
     name: 'check_hadith_citation',
-    arguments: { text: 'The Prophet said: "Actions are but by intentions" - Sahih al-Bukhari 1.' },
+    arguments: { text: 'The Prophet said, "Seeking knowledge is a duty upon every Muslim." (Sunan Ibn Majah 224). He also said "Cleanliness is half of faith." (Sahih al-Bukhari 1)' },
   });
   const text7 = r7.content[0].text;
-  ok('reports a quoted-wording verdict citing HadeethEnc', /Quoted wording/.test(text7) && /HadeethEnc/i.test(text7));
+  ok('a matching quote is reported as matching', /WORDING MATCHES/.test(text7));
+  ok('words from a different hadith are flagged, never "confirmed"', /WORDS NOT IN THIS HADITH/.test(text7) && !/confirmed/i.test(text7), text7);
+  ok("the grade is shown with the grader's name", /Grade \(Darussalam\): Chain is Da'if Jaddan \(very weak\)/.test(text7));
 
   console.log('\n[9] No hadith citation present');
   const r8 = await client.callTool({ name: 'check_hadith_citation', arguments: { text: 'Just a normal sentence.' } });
   ok('reports no hadith citation detected', /No hadith citation detected/.test(r8.content[0].text));
 
+  console.log('\n[10] Server version matches the package');
+  ok('server reports the package version', client.getServerVersion().version === require('./package.json').version, JSON.stringify(client.getServerVersion()));
+
   await client.close();
+  await fake.close();
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

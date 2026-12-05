@@ -55,4 +55,4 @@ Concretely, this means:
 
 ## If you're a scholar, or GitHub isn't your thing
 
-The governance rule above means real progress on hadith grading, fiqh, or tafsir is gated on a named, qualified scholar reviewing and signing off on a small batch of items in writing - not a GitHub workflow requirement, an actual one. If that's you, or you know someone, you don't need a GitHub account to help: email **support@multimodeai.com** directly and it'll reach a real person. Same address for engineers who'd rather discuss the sunnah.com/dorar.net integration before opening a PR.
+The governance rule above means real progress on hadith grading, fiqh, or tafsir is gated on a named, qualified scholar reviewing and signing off on a small batch of items in writing - not a GitHub workflow requirement, an actual one. If that's you, or you know someone, you don't need a GitHub account to help: email **support@multimodeai.com** directly and it'll reach a real person. Same address for engineers who'd rather discuss the hadith checks (Sunnah.com numbering, new collections) before opening a PR.

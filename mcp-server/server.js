@@ -1,157 +1,93 @@
 #!/usr/bin/env node
-// MCP server exposing Ground Truth's citation-fidelity engine to any
-// MCP-compatible client (Claude Desktop, Claude Code, Cursor, etc). This is
-// a genuinely different audience from the browser extension: an AI AGENT
-// can call this tool to self-check its own citation BEFORE showing it to a
-// human, instead of the human needing an extension to catch the mistake
-// after the fact.
+// MCP server: a thin wrapper that exposes Ground Truth's checking engine
+// (engine.js, which loads the exact files the browser extension runs) as two
+// MCP tools. All checking and all wording of results lives in the engine;
+// this file only registers the tools and returns what the engine produced.
 //
-// Reuses extension/checker.js directly - the exact same deterministic
-// engine the browser extension uses, not a reimplementation. checker.js
-// only assumes a `window` global (no real DOM APIs), which is why it has
-// been runnable under plain Node throughout this project's own test suite.
+// For agents, the command-line checker (cli.js, `ground-truth check`) does
+// the same job with far fewer tokens: no tool schemas sit in the context.
+// `npx -y @hududed/ground-truth-mcp check "<text>"` runs it from this same
+// package.
 
-const path = require('path');
-const { McpServer } = require('@modelcontextprotocol/sdk/server/mcp.js');
-const { StdioServerTransport } = require('@modelcontextprotocol/sdk/server/stdio.js');
-const { z } = require('zod');
-
-// Local dev (inside the monorepo) reads straight from ../extension/, the
-// real source of truth. A published npm package only contains its own
-// folder, so it ships a vendored copy instead (see build-vendor.js, run via
-// the prepack lifecycle hook) - falling back to it here means one code path
-// works in both contexts without duplicating source in git.
-function requireCheckerFile(name) {
-  const monorepoPath = path.join(__dirname, '..', 'extension', name);
-  const vendoredPath = path.join(__dirname, 'vendor', name);
-  require(require('fs').existsSync(monorepoPath) ? monorepoPath : vendoredPath);
+const CLI_COMMANDS = new Set(['check', 'help', '--help', '-h', '--version', '-v']);
+if (require.main === module && CLI_COMMANDS.has(process.argv[2])) {
+  require('./cli').run(process.argv.slice(2)).then(code => { process.exitCode = code; }, e => {
+    process.stderr.write('ground-truth: ' + (e && e.message ? e.message : e) + '\n');
+    process.exitCode = 2;
+  });
+} else {
+  startServer();
 }
 
-global.window = global;
-requireCheckerFile('quran-data.js');
-requireCheckerFile('checker.js');
-requireCheckerFile('hadith-data.js');
-requireCheckerFile('hadith-checker.js');
-const checker = global.GroundTruthChecker;
-const hadithChecker = global.GroundTruthHadithChecker;
+function startServer() {
+  const { McpServer } = require('@modelcontextprotocol/sdk/server/mcp.js');
+  const { StdioServerTransport } = require('@modelcontextprotocol/sdk/server/stdio.js');
+  const { z } = require('zod');
+  const engine = require('./engine');
 
-function formatResult(r) {
-  const lines = [`"${r.raw}"`];
-  if (!r.valid) {
-    lines.push(`  INVALID - ${r.reason}`);
-    return lines.join('\n');
-  }
-  if (r.nameNumberMismatch) {
-    lines.push(`  NAME/NUMBER MISMATCH - ${r.nameNumberMismatch.detail}`);
-  }
-  lines.push(`  Reference valid: ${r.surah.translit}, ayah ${r.ayah} of ${r.surah.count} (source: ${r.source})`);
-  lines.push(`  Canonical Arabic: ${r.canonicalText}`);
-  if (r.arabicCheck) {
-    lines.push(`  Arabic quoted nearby - verdict: ${r.arabicCheck.verdict.toUpperCase()} - ${r.arabicCheck.detail}`);
-    if (r.arabicCheck.wordDiff) {
-      const extra = r.arabicCheck.wordDiff.filter(d => d.type === 'extra').map(d => d.word);
-      const missing = r.arabicCheck.wordDiff.filter(d => d.type === 'missing').map(d => d.word);
-      if (extra.length) lines.push(`  Words in the quote NOT in the real ayah: ${extra.join(', ')}`);
-      if (missing.length) lines.push(`  Words in the real ayah MISSING from the quote: ${missing.join(', ')}`);
-    }
-  } else {
-    lines.push('  No Arabic quoted nearby - English paraphrase accuracy is not auto-checked (no single translation is canonical).');
-  }
-  return lines.join('\n');
-}
+  const server = new McpServer({ name: 'ground-truth', version: engine.VERSION });
 
-function formatHadithResult(r) {
-  const lines = [`"${r.raw}"`];
-  lines.push(`  Detected: ${r.collection}${r.book ? ', Book ' + r.book : ''}, Hadith ${r.number}${r.subLetter || ''}${r.narrator ? ' (narrated by ' + r.narrator + ')' : ''}`);
-  lines.push(`  Reference check: ${r.reason}`);
-  if (r.quoteCheck) {
-    const qc = r.quoteCheck;
-    lines.push(`  Quoted wording "${qc.quotedPhrase}": ${qc.status.toUpperCase()} - ${qc.reason}`);
+  function tooLong(e, limit) {
+    return {
+      content: [{
+        type: 'text',
+        text: 'Input is ' + e.length + ' characters, over the ' + limit + '-character limit this tool checks. ' +
+          'Pass a shorter excerpt (the specific paragraph or answer containing the citation, not an entire document) rather than the full text.',
+      }],
+    };
   }
-  return lines.join('\n');
-}
 
-const server = new McpServer({ name: 'ground-truth', version: '0.1.0' });
-
-server.registerTool(
-  'check_quran_citation',
-  {
-    title: 'Check Quran citation',
-    description:
-      "Checks whether Quran citations in the given text actually exist and, if Arabic is quoted, whether it matches the real canonical text (Tanzil Project's Uthmani text, CC BY 3.0). " +
-      'Deterministic - a fixed lookup against licensed source text, not an AI judgment call. Does not check hadith, does not judge tafsir or fiqh, does not score English paraphrase accuracy. ' +
-      'Use this any time a Quran reference needs checking: call it on your own drafted response before showing a citation to a user, or when the user pastes or quotes text themselves and asks you to check, verify, or fact-check the citation(s) in it - phrases like "check these citations", "is this verse real", or "verify this quote" all mean call this tool on the given text.',
-    inputSchema: {
-      text: z.string().describe('The text to scan for Quran citations, e.g. a drafted response quoting or referencing a verse.'),
+  server.registerTool(
+    'check_quran_citation',
+    {
+      title: 'Check Quran citation',
+      description:
+        "Checks whether Quran citations in the text exist and whether quoted Arabic matches the canonical text (Tanzil Project's Uthmani text). Deterministic and offline. " +
+        'Does not judge tafsir or fiqh or score English paraphrases. Use it on your own draft before showing a citation, or when asked to check, verify or fact-check a Quran reference.',
+      inputSchema: {
+        text: z.string().describe('The text to scan for Quran citations.'),
+      },
     },
-  },
-  async ({ text }) => {
-    let results;
-    try {
-      results = checker.checkText(text);
-    } catch (e) {
-      if (e instanceof checker.TextTooLongError) {
-        return {
-          content: [{
-            type: 'text',
-            text: 'Input is ' + e.length + ' characters, over the ' + checker.MAX_TEXT_LENGTH + '-character limit this tool checks. ' +
-              'Pass a shorter excerpt (the specific paragraph or answer containing the citation, not an entire document) rather than the full text.',
-          }],
-        };
+    async ({ text }) => {
+      let results;
+      try {
+        results = engine.checkQuran(text);
+      } catch (e) {
+        if (e instanceof engine.quran.TextTooLongError) return tooLong(e, engine.quran.MAX_TEXT_LENGTH);
+        throw e;
       }
-      throw e;
+      if (!results.length) return { content: [{ type: 'text', text: 'No Quran citation detected in the given text.' }] };
+      return { content: [{ type: 'text', text: results.map(engine.formatQuranResult).join('\n\n') }] };
     }
-    if (!results.length) {
-      return { content: [{ type: 'text', text: 'No Quran citation detected in the given text.' }] };
-    }
-    const summary = results.map(formatResult).join('\n\n');
-    return { content: [{ type: 'text', text: summary }] };
-  }
-);
+  );
 
-server.registerTool(
-  'check_hadith_citation',
-  {
-    title: 'Check hadith citation',
-    description:
-      "Checks hadith citations in the given text. Two genuinely different things this does and does not do: (1) detects the citation (collection, number, narrator) but does NOT yet verify whether that specific collection+number reference exists - that needs sunnah.com/dorar.net data access, not yet available, and is reported honestly as such, never guessed. " +
-      '(2) if the hadith\'s wording is also quoted nearby, checks that exact phrase against hadeethenc.com\'s public search API (a real, live network call - the only one this project makes) and reports a scored, sourced verdict on whether that wording exists anywhere in that public encyclopedia. ' +
-      'Deterministic scoring, not an AI judgment call. Does not grade authenticity (sahih/hasan/da\'if), does not judge fiqh. ' +
-      'Use this any time a hadith citation needs checking: call it on your own drafted response before showing a citation to a user, or when the user pastes or quotes text themselves and asks you to check, verify, or fact-check a hadith in it.',
-    inputSchema: {
-      text: z.string().describe('The text to scan for hadith citations, e.g. a drafted response quoting or referencing a hadith.'),
+  server.registerTool(
+    'check_hadith_citation',
+    {
+      title: 'Check hadith citation',
+      description:
+        'Checks hadith citations in the text against Sunnah.com: does the cited number exist in that collection, and are any quoted words (English or Arabic) in that hadith. ' +
+        'Sends only the reference (for example "bukhari:1") to Ground Truth\'s lookup service, or uses SUNNAH_API_KEY if set; quoted words that do not match are also searched on hadeethenc.com for a hint unless GROUND_TRUTH_HADEETHENC=off. GROUND_TRUTH_LOOKUP=off sends nothing at all. Every result links to Sunnah.com. ' +
+        'Grades are quoted only with the grader or source named; it never grades hadith itself. Use it on your own draft before showing a hadith citation, or when asked to check one.',
+      inputSchema: {
+        text: z.string().describe('The text to scan for hadith citations.'),
+      },
     },
-  },
-  async ({ text }) => {
-    let results;
-    try {
-      results = await hadithChecker.checkHadithText(text);
-    } catch (e) {
-      if (e instanceof hadithChecker.HadithTextTooLongError) {
-        return {
-          content: [{
-            type: 'text',
-            text: 'Input is ' + e.length + ' characters, over the ' + hadithChecker.MAX_TEXT_LENGTH + '-character limit this tool checks. ' +
-              'Pass a shorter excerpt rather than the full text.',
-          }],
-        };
+    async ({ text }) => {
+      let results;
+      try {
+        results = await engine.checkHadith(text);
+      } catch (e) {
+        if (e instanceof engine.hadith.HadithTextTooLongError) return tooLong(e, engine.hadith.MAX_TEXT_LENGTH);
+        throw e;
       }
-      throw e;
+      if (!results.length) return { content: [{ type: 'text', text: 'No hadith citation detected in the given text.' }] };
+      return { content: [{ type: 'text', text: results.map(engine.formatHadithResult).join('\n\n') }] };
     }
-    if (!results.length) {
-      return { content: [{ type: 'text', text: 'No hadith citation detected in the given text.' }] };
-    }
-    const summary = results.map(formatHadithResult).join('\n\n');
-    return { content: [{ type: 'text', text: summary }] };
-  }
-);
+  );
 
-async function main() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
+  server.connect(new StdioServerTransport()).catch(e => {
+    console.error('ground-truth MCP server failed to start:', e);
+    process.exit(1);
+  });
 }
-
-main().catch(e => {
-  console.error('ground-truth MCP server failed to start:', e);
-  process.exit(1);
-});

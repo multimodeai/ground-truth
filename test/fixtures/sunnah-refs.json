@@ -1,0 +1,350 @@
+{
+ "_about": "A small selection of real responses from the Sunnah.com API (GET /v1/hadiths/refs), recorded on 2026-12-01 (bukhari:13 on 2026-12-02) for offline tests. Hadith text and grades are Sunnah.com's (https://sunnah.com); English translations belong to their publishers. Kept to a handful of hadiths, as Sunnah.com permits for selections; do not grow this into a copy of a collection.",
+ "missing": [
+  "muslim:809a",
+  "muslim:809",
+  "muslim:5027",
+  "muslim:5027 a",
+  "bukhari:9999",
+  "muslim:1907",
+  "nawawi40:1",
+  "malik:1"
+ ],
+ "data": [
+  {
+   "collection": "bukhari",
+   "bookNumber": "1",
+   "chapterId": "1.00",
+   "hadithNumber": "1",
+   "hadith": [
+    {
+     "lang": "en",
+     "chapterNumber": "1",
+     "chapterTitle": "How the Divine Revelation started being revealed to Allah's Messenger",
+     "urn": 10,
+     "body": "<p>Narrated 'Umar bin Al-Khattab:\n</p>\n<p>\n I heard Allah's Messenger (ﷺ) saying, \"The reward of deeds depends upon the \n intentions and every person will get the reward according to what he \n has intended. So whoever emigrated for worldly benefits or for a woman\n to marry, his emigration was for what he emigrated for.\"\n</p>",
+     "grades": [
+      {
+       "graded_by": null,
+       "grade": "Sahih"
+      }
+     ]
+    },
+    {
+     "lang": "ar",
+     "chapterNumber": "1",
+     "chapterTitle": "باب كَيْفَ كَانَ بَدْءُ الْوَحْىِ إِلَى رَسُولِ اللَّهِ صلى الله عليه وسلم",
+     "urn": 100010,
+     "body": "<p>حَدَّثَنَا الْحُمَيْدِيُّ عَبْدُ اللَّهِ بْنُ الزُّبَيْرِ، قَالَ حَدَّثَنَا سُفْيَانُ، قَالَ حَدَّثَنَا يَحْيَى بْنُ سَعِيدٍ الأَنْصَارِيُّ، قَالَ أَخْبَرَنِي مُحَمَّدُ بْنُ إِبْرَاهِيمَ التَّيْمِيُّ، أَنَّهُ سَمِعَ عَلْقَمَةَ بْنَ وَقَّاصٍ اللَّيْثِيَّ، يَقُولُ سَمِعْتُ عُمَرَ بْنَ الْخَطَّابِ ـ رضى الله عنه ـ عَلَى الْمِنْبَرِ قَالَ سَمِعْتُ رَسُولَ اللَّهِ صلى الله عليه وسلم يَقُولُ ‏\"‏ إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى، فَمَنْ كَانَتْ هِجْرَتُهُ إِلَى دُنْيَا يُصِيبُهَا أَوْ إِلَى امْرَأَةٍ يَنْكِحُهَا فَهِجْرَتُهُ إِلَى مَا هَاجَرَ إِلَيْهِ ‏\"‏‏.‏</p>",
+     "grades": [
+      {
+       "graded_by": "",
+       "grade": "صحيح"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "collection": "bukhari",
+   "bookNumber": "32",
+   "chapterId": "3.00",
+   "hadithNumber": "2017",
+   "hadith": [
+    {
+     "lang": "en",
+     "chapterNumber": "3",
+     "chapterTitle": "To search for the night of Qadr in the odd nights",
+     "urn": 18960,
+     "body": "<p>\nNarrated `Aisha:\n</p>\n<p>Allah's Messenger (ﷺ) said, \"Search for the Night of Qadr in the odd nights of the last ten days of Ramadan.\"</p>",
+     "grades": [
+      {
+       "graded_by": null,
+       "grade": "Sahih"
+      }
+     ]
+    },
+    {
+     "lang": "ar",
+     "chapterNumber": "3",
+     "chapterTitle": "باب تَحَرِّي لَيْلَةِ الْقَدْرِ فِي الْوِتْرِ مِنَ الْعَشْرِ الأَوَاخِرِ",
+     "urn": 119320,
+     "body": "<p>حَدَّثَنَا قُتَيْبَةُ بْنُ سَعِيدٍ، حَدَّثَنَا إِسْمَاعِيلُ بْنُ جَعْفَرٍ، حَدَّثَنَا أَبُو سُهَيْلٍ، عَنْ أَبِيهِ، عَنْ عَائِشَةَ ـ رضى الله عنها ـ أَنَّ رَسُولَ اللَّهِ صلى الله عليه وسلم قَالَ ‏\"‏ تَحَرَّوْا لَيْلَةَ الْقَدْرِ فِي الْوِتْرِ مِنَ الْعَشْرِ الأَوَاخِرِ مِنْ رَمَضَانَ ‏\"‏‏.‏</p>",
+     "grades": [
+      {
+       "graded_by": "",
+       "grade": "صحيح"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "collection": "bukhari",
+   "bookNumber": "65",
+   "chapterId": "1.01",
+   "hadithNumber": "4474",
+   "hadith": [
+    {
+     "lang": "en",
+     "chapterNumber": "1",
+     "chapterTitle": "What has been said about Fãtihat al-Kitab (i.e., the Opening of the Book)",
+     "urn": 41560,
+     "body": "<p>\nNarrated Abu Sa`id bin Al-Mu'alla:\n</p>\n<p>While I was praying in the Mosque, Allah's Messenger (ﷺ) called me but I did not respond to him. Later I \nsaid, \"O Allah's Messenger! I was praying.\" He said, \"Didn't Allah say'--\"Give your response to Allah \n(by obeying Him) and to His Apostle when he calls you.\" (8.24) \nHe then said to me, \"I will teach you a Sura which is the greatest Sura in the Qur'an, before you leave \nthe Mosque.\" Then he got hold of my hand, and when he intended to leave (the Mosque), I said to \nhim, \"Didn't you say to me, 'I will teach you a Sura which is the greatest Sura in the Qur'an?' He said, \n\"Al-Hamdu-Li l-lah Rabbi-l-`alamin (i.e. Praise be to Allah, the Lord of the worlds) which is Al-Sab'a \nAl-Mathani (i.e. seven repeatedly recited Verses) and the Grand Qur'an which has been given to me.\"</p>",
+     "grades": [
+      {
+       "graded_by": null,
+       "grade": "Sahih"
+      }
+     ]
+    },
+    {
+     "lang": "ar",
+     "chapterNumber": "1",
+     "chapterTitle": "باب مَا جَاءَ فِي فَاتِحَةِ الْكِتَابِ",
+     "urn": 178010,
+     "body": "<p>حَدَّثَنَا مُسَدَّدٌ، حَدَّثَنَا يَحْيَى، عَنْ شُعْبَةَ، قَالَ حَدَّثَنِي خُبَيْبُ بْنُ عَبْدِ الرَّحْمَنِ، عَنْ حَفْصِ بْنِ عَاصِمٍ، عَنْ أَبِي سَعِيدِ بْنِ الْمُعَلَّى، قَالَ كُنْتُ أُصَلِّي فِي الْمَسْجِدِ فَدَعَانِي رَسُولُ اللَّهِ صلى الله عليه وسلم فَلَمْ أُجِبْهُ، فَقُلْتُ يَا رَسُولَ اللَّهِ إِنِّي كُنْتُ أُصَلِّي‏.‏ فَقَالَ ‏\"‏ أَلَمْ يَقُلِ اللَّهُ ‏[quran sura=\"8\" aya_start=\"24\" aya_end=\"24\"]{‏اسْتَجِيبُوا لِلَّهِ وَلِلرَّسُولِ إِذَا دَعَاكُمْ‏}‏ ثُمَّ قَالَ لِي لأُعَلِّمَنَّكَ سُورَةً هِيَ أَعْظَمُ السُّوَرِ فِي الْقُرْآنِ قَبْلَ أَنْ تَخْرُجَ مِنَ الْمَسْجِدِ ‏\"‏‏.‏ ثُمَّ أَخَذَ بِيَدِي، فَلَمَّا أَرَادَ أَنْ يَخْرُجَ قُلْتُ لَهُ أَلَمْ تَقُلْ ‏\"‏ لأُعَلِّمَنَّكَ سُورَةً هِيَ أَعْظَمُ سُورَةٍ فِي الْقُرْآنِ ‏\"‏‏.‏ قَالَ ‏\"‏ ‏[quran sura=\"1\" aya_start=\"2\" aya_end=\"2\"]{‏الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ‏}‏ هِيَ السَّبْعُ الْمَثَانِي وَالْقُرْآنُ الْعَظِيمُ الَّذِي أُوتِيتُهُ ‏\"‏‏.‏</p>",
+     "grades": [
+      {
+       "graded_by": "",
+       "grade": "صحيح"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "collection": "bukhari",
+   "bookNumber": "66",
+   "chapterId": "21.00",
+   "hadithNumber": "5027",
+   "hadith": [
+    {
+     "lang": "en",
+     "chapterNumber": "21",
+     "chapterTitle": "The best among you are those who learn the Qur'an and teach it",
+     "urn": 47010,
+     "body": "<p>\nNarrated `Uthman:\n</p>\n<p>The Prophet (ﷺ) said, \"The best among you (Muslims) are those who learn the Qur'an and teach it.\"</p>",
+     "grades": [
+      {
+       "graded_by": null,
+       "grade": "Sahih"
+      }
+     ]
+    },
+    {
+     "lang": "ar",
+     "chapterNumber": "21",
+     "chapterTitle": "باب خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ",
+     "urn": 142250,
+     "body": "<p>حَدَّثَنَا حَجَّاجُ بْنُ مِنْهَالٍ، حَدَّثَنَا شُعْبَةُ، قَالَ أَخْبَرَنِي عَلْقَمَةُ بْنُ مَرْثَدٍ، سَمِعْتُ سَعْدَ بْنَ عُبَيْدَةَ، عَنْ أَبِي عَبْدِ الرَّحْمَنِ السُّلَمِيِّ، عَنْ عُثْمَانَ ـ رضى الله عنه ـ عَنِ النَّبِيِّ صلى الله عليه وسلم قَالَ ‏\"‏ خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ ‏\"‏‏.‏ قَالَ وَأَقْرَأَ أَبُو عَبْدِ الرَّحْمَنِ فِي إِمْرَةِ عُثْمَانَ حَتَّى كَانَ الْحَجَّاجُ، قَالَ وَذَاكَ الَّذِي أَقْعَدَنِي مَقْعَدِي هَذَا‏.‏</p>",
+     "grades": [
+      {
+       "graded_by": "",
+       "grade": "صحيح"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "collection": "muslim",
+   "bookNumber": "2",
+   "chapterId": "1.00",
+   "hadithNumber": "223",
+   "hadith": [
+    {
+     "lang": "en",
+     "chapterNumber": "1",
+     "chapterTitle": "The virtue of wudu’",
+     "urn": 204320,
+     "body": "<p>\nAbu Malik at-Ash'ari reported: The Messenger of Allah (ﷺ) said: Cleanliness is half of faith and al-Hamdu Lillah (all praise and gratitude is for Allah alone) fills the scale, and Subhan Allah (Glory be to Allah) and al-Hamdu Lillah fill up what is between the heavens and the earth, and prayer is a light, and charity is proof (of one's faith) and endurance is a brightness and the Holy Qur'an is a proof on your behalf or against you. All men go out early in the morning and sell themselves, thereby setting themselves free or destroying themselves.</p>",
+     "grades": [
+      {
+       "graded_by": null,
+       "grade": "Sahih"
+      }
+     ]
+    },
+    {
+     "lang": "ar",
+     "chapterNumber": "1",
+     "chapterTitle": "باب فَضْلِ الْوُضُوءِ ‏‏",
+     "urn": 305560,
+     "body": "<p>حَدَّثَنَا إِسْحَاقُ بْنُ مَنْصُورٍ، حَدَّثَنَا حَبَّانُ بْنُ هِلاَلٍ، حَدَّثَنَا أَبَانٌ، حَدَّثَنَا يَحْيَى، أَنَّ زَيْدًا، حَدَّثَهُ أَنَّ أَبَا سَلاَّمٍ حَدَّثَهُ عَنْ أَبِي مَالِكٍ الأَشْعَرِيِّ، قَالَ قَالَ رَسُولُ اللَّهِ صلى الله عليه وسلم ‏\"‏ الطُّهُورُ شَطْرُ الإِيمَانِ وَالْحَمْدُ لِلَّهِ تَمْلأُ الْمِيزَانَ ‏.‏ وَسُبْحَانَ اللَّهِ وَالْحَمْدُ لِلَّهِ تَمْلآنِ - أَوْ تَمْلأُ - مَا بَيْنَ السَّمَوَاتِ وَالأَرْضِ وَالصَّلاَةُ نُورٌ وَالصَّدَقَةُ بُرْهَانٌ وَالصَّبْرُ ضِيَاءٌ وَالْقُرْآنُ حُجَّةٌ لَكَ أَوْ عَلَيْكَ كُلُّ النَّاسِ يَغْدُو فَبَائِعٌ نَفْسَهُ فَمُعْتِقُهَا أَوْ مُوبِقُهَا ‏\"‏ ‏.‏</p>",
+     "grades": [
+      {
+       "graded_by": "",
+       "grade": "صحيح"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "collection": "muslim",
+   "bookNumber": "6",
+   "chapterId": "44.00",
+   "hadithNumber": "809 a",
+   "hadith": [
+    {
+     "lang": "en",
+     "chapterNumber": "44",
+     "chapterTitle": "The virtue of Surat al-Kahf and Ayat al-Kursi",
+     "urn": 217660,
+     "body": "<p>\nAbu Darda' reported Allah's Messenger (ﷺ) as saying: If anyone learns by heart the first ten verses of the Surah al-Kahf, he will be protected from the Dajjal.</p>",
+     "grades": [
+      {
+       "graded_by": null,
+       "grade": "Sahih"
+      }
+     ]
+    },
+    {
+     "lang": "ar",
+     "chapterNumber": "44",
+     "chapterTitle": "باب فَضْلِ سُورَةِ الْكَهْفِ وَآيَةِ الْكُرْسِيِّ ‏",
+     "urn": 319200,
+     "body": "<p>وَحَدَّثَنَا مُحَمَّدُ بْنُ الْمُثَنَّى، حَدَّثَنَا مُعَاذُ بْنُ هِشَامٍ، حَدَّثَنِي أَبِي، عَنْ قَتَادَةَ، عَنْ سَالِمِ، بْنِ أَبِي الْجَعْدِ الْغَطَفَانِيِّ عَنْ مَعْدَانَ بْنِ أَبِي طَلْحَةَ الْيَعْمَرِيِّ، عَنْ أَبِي الدَّرْدَاءِ، أَنَّ النَّبِيَّ صلى الله عليه وسلم قَالَ ‏\"‏ مَنْ حَفِظَ عَشْرَ آيَاتٍ مِنْ أَوَّلِ سُورَةِ الْكَهْفِ عُصِمَ مِنَ الدَّجَّالِ ‏\"‏</p>",
+     "grades": [
+      {
+       "graded_by": "",
+       "grade": "صحيح"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "collection": "ibnmajah",
+   "bookNumber": "introduction",
+   "chapterId": "17.00",
+   "hadithNumber": "224",
+   "hadith": [
+    {
+     "lang": "en",
+     "chapterNumber": "17",
+     "chapterTitle": "The virtue of the scholars, and encouragement to seek knowledge",
+     "urn": 1252230,
+     "body": "<p>It was narrated from Anas bin Malik that the Messenger of Allah (ﷺ) said:\n\"Seeking knowledge is a duty upon every Muslim, and he who imparts knowledge to those who do not deserve it, is like one who puts a necklace of jewels, pearls and gold around the neck of swines.\"\n<br/><br/>\nNote:<br/>\n\"Seeking knowledge is a duty upon every Muslim\" is authentic through many sources, but the remaining text is not acceptable.</p>",
+     "grades": [
+      {
+       "graded_by": "Darussalam",
+       "grade": "Chain is Da'if Jaddan (very weak)"
+      }
+     ]
+    },
+    {
+     "lang": "ar",
+     "chapterNumber": "17",
+     "chapterTitle": "باب فَضْلِ الْعُلَمَاءِ وَالْحَثِّ عَلَى طَلَبِ الْعِلْمِ",
+     "urn": 1302280,
+     "body": "<p>حَدَّثَنَا هِشَامُ بْنُ عَمَّارٍ، حَدَّثَنَا حَفْصُ بْنُ سُلَيْمَانَ، حَدَّثَنَا كَثِيرُ بْنُ شِنْظِيرٍ، عَنْ مُحَمَّدِ بْنِ سِيرِينَ، عَنْ أَنَسِ بْنِ مَالِكٍ، قَالَ قَالَ رَسُولُ اللَّهِ ـ صلى الله عليه وسلم ـ ‏\"‏ طَلَبُ الْعِلْمِ فَرِيضَةٌ عَلَى كُلِّ مُسْلِمٍ وَوَاضِعُ الْعِلْمِ عِنْدَ غَيْرِ أَهْلِهِ كَمُقَلِّدِ الْخَنَازِيرِ الْجَوْهَرَ وَاللُّؤْلُؤَ وَالذَّهَبَ ‏\"‏ ‏.‏</p>",
+     "grades": []
+    }
+   ]
+  },
+  {
+   "collection": "abudawud",
+   "bookNumber": "34",
+   "chapterId": "5.00",
+   "hadithNumber": "4031",
+   "hadith": [
+    {
+     "lang": "en",
+     "chapterNumber": "1506",
+     "chapterTitle": "A Garment Of Fame And Vanity",
+     "urn": 840200,
+     "body": "<p>\nNarrated Abdullah ibn Umar:\n</p>\n\n<p>\nThe Prophet (ﷺ) said: He who copies any people is one of them.\n</p>",
+     "grades": [
+      {
+       "graded_by": "Al-Albani",
+       "grade": "Hasan Sahih"
+      }
+     ]
+    },
+    {
+     "lang": "ar",
+     "chapterNumber": "5",
+     "chapterTitle": "باب فِي لُبْسِ الشُّهْرَةِ",
+     "urn": 940340,
+     "body": "<p>حَدَّثَنَا عُثْمَانُ بْنُ أَبِي شَيْبَةَ، حَدَّثَنَا أَبُو النَّضْرِ، حَدَّثَنَا عَبْدُ الرَّحْمَنِ بْنُ ثَابِتٍ، حَدَّثَنَا حَسَّانُ بْنُ عَطِيَّةَ، عَنْ أَبِي مُنِيبٍ الْجُرَشِيِّ، عَنِ ابْنِ عُمَرَ، قَالَ قَالَ رَسُولُ اللَّهِ صلى الله عليه وسلم ‏\"‏ مَنْ تَشَبَّهَ بِقَوْمٍ فَهُوَ مِنْهُمْ ‏\"‏ ‏.‏</p>",
+     "grades": [
+      {
+       "graded_by": "الألباني",
+       "grade": "حسن صحيح"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "collection": "adab",
+   "bookNumber": "1",
+   "chapterId": "1.00",
+   "hadithNumber": "1",
+   "hadith": [
+    {
+     "lang": "en",
+     "chapterNumber": "1",
+     "chapterTitle": "Honouring Parents: The Words of Allah Almighty: \"We have instructed",
+     "urn": 2200020,
+     "body": "<p>Abu 'Amr ash-Shaybani said, \"The owner of this house (and he pointed at\nthe house of 'Abdullah ibn Mas'ud) said, \"I asked the Prophet, may Allah\nbless him and grant him peace, which action Allah loves best. He replied,\n'Prayer at its proper time.' 'Then what?' I asked. He said, 'Then kindness\nto parents.\" I asked, 'Then what?' He replied, 'Then jihad in the Way of\nAllah.'\" He added, \"He told me about these things. If I had asked him to\ntell me more, he would have told me more.\"</p>",
+     "grades": [
+      {
+       "graded_by": "Al-Albani",
+       "grade": "Sahih"
+      }
+     ]
+    },
+    {
+     "lang": "ar",
+     "chapterNumber": "1",
+     "chapterTitle": "بَابُ قَوْلِهِ تَعَالَى‏:‏ ‏{‏وَوَصَّيْنَا الإِنْسَانَ بِوَالِدَيْهِ حُسْنًا‏}‏",
+     "urn": 2300020,
+     "body": "<p>أَخْبَرَنَا أَبُو نَصْرٍ أَحْمَدُ بْن مُحَمَّدِ بْنِ الْحَسَنِ بْنِ حَامِدِ بْنِ هَارُونَ بْنِ عَبْدِ الجْبَّارِ البُخَارِيُّ المَعْرُوفُ بِابْنِ النَّيَازِكِيِّ قِرَاءَةً عَلَيْهِ فَأَقْرَّ بِهِ قَدِمَ عَلَيْنَا حَاجًا فِي صَفَرَ سَنَةَ سَبْعِينَ وَثَلاثِمِئَةٍ، قَالَ‏:‏ أَخْبَرَناَ أَبُو الْخَيْرِ أَحْمَدُ بْنُ مُحَمِّدِ بْنِ الجَلِيلِ بْنِ خَالِدِ بْنِ حُرَيْثٍ البُخَارِيُّ الْكِرْمَانِيُّ الْعَبْقَسِيُّ البَزَّارُ سَنَة اثْنَتَيْنِ وَعِشْرِينَ وَثَلاَثِمِئَةٍ، قَالَ‏:‏ حَدَّثَنَا أَبُو عَبْدِ اللهِ مُحَمَّدُ بْنُ إِسْمَاعِيلَ بْنِ إِبْرَاهِيمَ بْنِ المُغَيرَةِ بْنِ الأَحْنَفِ الْجُعْفِيُّ البُخَاِرُّي قال‏:‏ حَدَّثَنَا أَبُو الْوَلِيدِ، قَالَ‏:‏ حَدَّثَنَا شُعْبَةُ قَالَ‏:‏ الْوَلِيدُ بْنُ الْعَيْزَارِ أَخْبَرَنِي قَالَ‏:‏ سَمِعْتُ أَبَا عَمْرٍو الشَّيْبَانِيَّ يَقُولُ‏:‏ حَدَّثَنَا صَاحِبُ هَذِهِ الدَّارِ، وَأَوْمَأَ بِيَدِهِ إِلَى دَارِ عَبْدِ اللهِ قَالَ‏:‏ سَأَلْتُ النَّبِيَّ صلى الله عليه وسلم‏:‏ أَيُّ الْعَمَلِ أَحَبُّ إِلَى اللهِ عَزَّ وَجَلَّ‏؟‏ قَالَ‏:‏ الصَّلاَةُ عَلَى وَقْتِهَا، قُلْتُ‏:‏ ثُمَّ أَيٌّ‏؟‏ قَالَ‏:‏ ثُمَّ بِرُّ الْوَالِدَيْنِ، قُلْتُ‏:‏ ثُمَّ أَيٌّ‏؟‏ قَالَ‏:‏ ثُمَّ الْجِهَادُ فِي سَبِيلِ اللهِ قَالَ‏:‏ حَدَّثَنِي بِهِنَّ، وَلَوِ اسْتَزَدْتُهُ لَزَادَنِي‏.‏</p>",
+     "grades": [
+      {
+       "graded_by": "الألباني",
+       "grade": "صـحـيـح"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "collection": "bukhari",
+   "bookNumber": "2",
+   "chapterId": "7.00",
+   "hadithNumber": "13",
+   "hadith": [
+    {
+     "lang": "en",
+     "chapterNumber": "7",
+     "chapterTitle": "To like for one's (Muslim's) brother what one likes for himself is a part of faith",
+     "urn": 120,
+     "body": "<p>\n Narrated Anas:\n</p>\n<p>\n The Prophet (ﷺ) said, \"None of you will have faith till he wishes for his \n (Muslim) brother what he likes for himself.\"\n</p>",
+     "grades": [
+      {
+       "graded_by": null,
+       "grade": "Sahih"
+      }
+     ]
+    },
+    {
+     "lang": "ar",
+     "chapterNumber": "7",
+     "chapterTitle": "باب مِنَ الإِيمَانِ أَنْ يُحِبَّ لأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ",
+     "urn": 100130,
+     "body": "<p>حَدَّثَنَا مُسَدَّدٌ، قَالَ حَدَّثَنَا يَحْيَى، عَنْ شُعْبَةَ، عَنْ قَتَادَةَ، عَنْ أَنَسٍ ـ رضى الله عنه ـ عَنِ النَّبِيِّ صلى الله عليه وسلم‏.‏\nوَعَنْ حُسَيْنٍ الْمُعَلِّمِ، قَالَ حَدَّثَنَا قَتَادَةُ، عَنْ أَنَسٍ، عَنِ النَّبِيِّ صلى الله عليه وسلم قَالَ ‏\"‏ لا يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ ‏\"‏‏.‏</p>",
+     "grades": [
+      {
+       "graded_by": "",
+       "grade": "صحيح"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
