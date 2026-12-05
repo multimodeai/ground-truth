@@ -285,6 +285,19 @@ check('a number that describes a collection (its size, volumes, or a list positi
   }
 });
 
+check('real citations followed by "Book", "chapter", a compact list or other Unicode spaces are still found', () => {
+  // Oracle: each is a plain citation, so it must be detected (a missed one is
+  // never checked and shows no warning).
+  const ids = t => C.findHadithCitations(t).map(c => c.collectionId + ':' + c.number).join(',');
+  assertEqual(ids('Sahih al-Bukhari 1 Book 1, Hadith 1'), 'bukhari:1');
+  assertEqual(ids('Sahih al-Bukhari 1 Book of Revelation'), 'bukhari:1');
+  assertEqual(ids('Sahih Muslim 223 chapter on purity'), 'muslim:223');
+  assertEqual(ids('Sahih al-Bukhari 1\nBook 1'), 'bukhari:1');
+  assertEqual(ids('Sahih Muslim 223,224'), 'muslim:223');
+  assertEqual(ids('Sahih al-Bukhari\u202f1'), 'bukhari:1', 'a narrow no-break space');
+  assertEqual(ids('Sahih Muslim\u00a0223'), 'muslim:223', 'a no-break space');
+});
+
 check('real citations with a full or bare collection name are still found', () => {
   const ids = t => C.findHadithCitations(t).map(c => c.collectionId + ':' + c.number + (c.subLetter || '')).join(',');
   assertEqual(ids('See Sahih Muslim 5027.'), 'muslim:5027');

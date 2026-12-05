@@ -146,13 +146,17 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
     //   - "(?!\\s*(?:AH|CE|H\\.?)\\b)" a single Hijri/Gregorian year suffix
     //                        directly after the number, e.g. "Bukhari (194
     //                        AH)" - same trap without the dash.
-    //   - "(?!,\\d{3}(?!\\d))" a thousands separator ("7,563 hadiths").
-    //   - "(?!\\s+(?:hadiths?|...)\\b)" a count of things ("4,800 hadith",
-    //                        "9 volumes"): a number that describes the
-    //                        collection, not a hadith in it.
-    const NUMBER_GUARDS = '(?!\\s*:\\s*\\d)(?!\\s*[-\\u2013\\u2014]\\s*\\d)(?!\\s*\\/\\s*\\d)(?!\\.\\d)(?!\\s*(?:AH|CE|H\\.?)\\b)(?!,\\d{3}(?!\\d))(?!\\s+(?:hadiths?|ahadith|volumes?|books?|chapters?|narrations?)\\b)';
+    //   - a count of things, on the same line as the number ("4,800 hadith",
+    //                        "9 volumes", "7,563 hadiths"): it describes the
+    //                        collection, not a hadith in it. A thousands
+    //                        separator counts only before such a word, so a
+    //                        compact list "Sahih Muslim 223,224" is still read.
+    const SAME_LINE_SPACE = '[^\\S\\r\\n\\u2028\\u2029]';
+    const SIZE_WORD = '(?:hadiths?|ahadith|volumes?|books|narrations)\\b';
+    const NUMBER_GUARDS = '(?!\\s*:\\s*\\d)(?!\\s*[-\\u2013\\u2014]\\s*\\d)(?!\\s*\\/\\s*\\d)(?!\\.\\d)(?!\\s*(?:AH|CE|H\\.?)\\b)' +
+      '(?!' + SAME_LINE_SPACE + '+' + SIZE_WORD + ')(?!,\\d{3}(?!\\d)' + SAME_LINE_SPACE + '*' + SIZE_WORD + ')';
     bareNumberRe = new RegExp(
-      '(' + fullAlt + ')\\b[ \\t\\u00a0,(\\[]*(\\d{1,5})([a-z])?\\b' + NUMBER_GUARDS,
+      '(' + fullAlt + ')\\b(?:' + SAME_LINE_SPACE + '|[,(\\[])*(\\d{1,5})([a-z])?\\b' + NUMBER_GUARDS,
       'gi'
     );
     // A bare "Muslim" or "Bukhari" (no "Sahih") is also an ordinary word, so
