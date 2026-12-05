@@ -1014,6 +1014,31 @@ check('quote, then source in markdown: an earlier citation in the sentence does 
   }
 });
 
+// A short or long straight-quoted phrase earlier in the text is used up as a
+// pair, so its closing mark never opens the next quote (oracle: Sunnah.com's
+// recorded English for Bukhari 1 and Muslim 223).
+check('a short straight-quoted word earlier in the text does not hijack the real quote', async () => {
+  for (const text of [
+    'The word "purity" is central in this famous hadith: ' + Q_M223 + ' (Sahih Muslim 223).',
+    'This hadith is graded "sahih" and is well known among scholars: ' + Q_B1 + ' (Sahih al-Bukhari 1)',
+    'The term "sahih" means authentic.\n\n' + Q_B1 + ' (Sahih al-Bukhari 1)',
+  ]) {
+    const r = await C.checkHadithText(text, { lookup: recordedLookup() });
+    assertEqual(r.length, 1, text);
+    assertEqual(r[0].quote && r[0].quote.verdict, 'matches', text);
+    assertEqual(C.describeHadithResult(r[0]).badge, '✓', text);
+  }
+  const madeUp = await C.checkHadithText('This hadith is graded "sahih" and is well known: ' + Q_MADE_UP + ' (Sahih al-Bukhari 1)', { lookup: recordedLookup() });
+  assertEqual(madeUp[0].quote && madeUp[0].quote.verdict, 'not_in_hadith', 'made-up quote after a short quoted word');
+});
+
+check('a straight-quoted phrase over 400 characters is skipped without hijacking the next quote', async () => {
+  const long = '"' + 'Allah is most merciful and forgiving to His servants. '.repeat(10) + '"';
+  const r = await C.checkHadithText(long + ' Another narration says ' + Q_M223 + ' (Sahih Muslim 223).', { lookup: recordedLookup() });
+  assertEqual(r.length, 1);
+  assertEqual(r[0].quote && r[0].quote.verdict, 'matches');
+});
+
 // ---------------------------------------------------------------------------
 // 6d. Source, then quote on the same line ("Citation says:", "Citation:",
 // "Citation -"): a citation that introduces the next quote never takes the

@@ -480,7 +480,11 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
   // mark, and the "quote" would be the prose between two real quotes (seen
   // in the e2e suite with two hadith citations a paragraph apart). The scan
   // is cached for the last text, since every citation in it asks again.
-  const QUOTE_RE = /[“"«]([^”"«»“]{15,400})[”"»]/g;
+  // Every pair of marks is matched, whatever its length (never across a blank
+  // line), and only then are too-short and too-long phrases dropped: a short
+  // pair like "purity" is used up instead of lending its closing mark to the
+  // next quote as an opening mark.
+  const QUOTE_RE = /[“"«]((?:(?!\n[ \t]*\n)[^”"«»“])*)[”"»]/g;
   const QUOTE_SPAN = 250;
   let quoteCache = { text: null, quotes: [], byCitation: null };
   function quotesIn(text) {
@@ -488,7 +492,10 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
     const quotes = [];
     let m;
     QUOTE_RE.lastIndex = 0;
-    while ((m = QUOTE_RE.exec(text))) quotes.push({ start: m.index, end: m.index + m[0].length, text: m[1].trim() });
+    while ((m = QUOTE_RE.exec(text))) {
+      const phrase = m[1].trim();
+      if (phrase.length >= 15 && phrase.length <= 400) quotes.push({ start: m.index, end: m.index + m[0].length, text: phrase });
+    }
     quoteCache = { text, quotes, byCitation: null };
     return quotes;
   }
