@@ -146,9 +146,13 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
     //   - "(?!\\s*(?:AH|CE|H\\.?)\\b)" a single Hijri/Gregorian year suffix
     //                        directly after the number, e.g. "Bukhari (194
     //                        AH)" - same trap without the dash.
-    const NUMBER_GUARDS = '(?!\\s*:\\s*\\d)(?!\\s*[-\\u2013\\u2014]\\s*\\d)(?!\\s*\\/\\s*\\d)(?!\\.\\d)(?!\\s*(?:AH|CE|H\\.?)\\b)';
+    //   - "(?!,\\d{3}(?!\\d))" a thousands separator ("7,563 hadiths").
+    //   - "(?!\\s+(?:hadiths?|...)\\b)" a count of things ("4,800 hadith",
+    //                        "9 volumes"): a number that describes the
+    //                        collection, not a hadith in it.
+    const NUMBER_GUARDS = '(?!\\s*:\\s*\\d)(?!\\s*[-\\u2013\\u2014]\\s*\\d)(?!\\s*\\/\\s*\\d)(?!\\.\\d)(?!\\s*(?:AH|CE|H\\.?)\\b)(?!,\\d{3}(?!\\d))(?!\\s+(?:hadiths?|ahadith|volumes?|books?|chapters?|narrations?)\\b)';
     bareNumberRe = new RegExp(
-      '(' + fullAlt + ')\\b[\\s,(\\[]*(\\d{1,5})([a-z])?\\b' + NUMBER_GUARDS,
+      '(' + fullAlt + ')\\b[ \\t\\u00a0,(\\[]*(\\d{1,5})([a-z])?\\b' + NUMBER_GUARDS,
       'gi'
     );
     // A bare "Muslim" or "Bukhari" (no "Sahih") is also an ordinary word, so

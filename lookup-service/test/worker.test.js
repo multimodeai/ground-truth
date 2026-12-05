@@ -87,15 +87,8 @@ function sunnah({ pageSize = 100, drop = [], failFirst = 0, fail = false } = {})
   return fn;
 }
 
-// A stand-in for the UPSTREAM_BUDGET rate-limit binding: allows the first
-// `allow` calls, refuses the rest, and records the key each call used.
-function budget(allow = Infinity) {
-  const keys = [];
-  return { keys, async limit({ key }) { keys.push(key); return { success: keys.length <= allow }; } };
-}
-
 function env(overrides) {
-  return { SUNNAH_API_KEY: KEY, HADITH_DB: d1(), UPSTREAM_BUDGET: budget(), ...overrides };
+  return { SUNNAH_API_KEY: KEY, HADITH_DB: d1(), ...overrides };
 }
 
 function ctx() {
@@ -140,28 +133,25 @@ test('the scheduled fill pages through each of the six books, one Sunnah.com req
   assert.equal(up.calls.length, steps.length, 'nothing more is fetched until a refresh is due');
 });
 
-test('after the fill, checks are answered from the copy with no call to Sunnah.com and no budget spent', async () => {
+test('after the fill, checks are answered from the copy with no call to Sunnah.com', async () => {
   const e = env();
   await fillAll(e, sunnah({ pageSize: 2 }), T0);
   const up = sunnah();
-  const r = await handleRefs(['bukhari:1', 'muslim:809 a', 'bukhari:9999', 'tirmidhi:5'], e, { fetch: up, now: () => T0 + DAY });
+  const r = await withGlobalFetch(up, () => handleRefs(['bukhari:1', 'muslim:809 a', 'bukhari:9999', 'tirmidhi:5'], e));
   assert.equal(up.calls.length, 0);
-  assert.equal(e.UPSTREAM_BUDGET.keys.length, 0);
   assert.deepEqual(r.data.map(refOf), ['bukhari:1', 'muslim:809 a']);
   assert.deepEqual(r.missing, ['bukhari:9999', 'tirmidhi:5'], 'a number a fully copied collection lacks is not on Sunnah.com');
   assert.deepEqual(r.unavailable, []);
   assert.equal(r.data[0].fetchedAt, new Date(T0).toISOString());
 });
 
-test('before a collection\'s first pass is complete, a reference the copy lacks is asked from Sunnah.com directly, in one request within the budget', async () => {
-  const e = env();
+test('before a collection\'s first pass is complete, a reference the copy lacks is "unavailable", never "missing", and Sunnah.com is not called', async () => {
   const up = sunnah();
-  const r = await handleRefs(['bukhari:1', 'muslim:809 a', 'bukhari:9999'], e, { fetch: up, now: () => T0 });
-  assert.equal(up.calls.length, 1);
-  assert.equal(up.calls[0].url.pathname, '/v1/hadiths/refs');
-  assert.equal(e.UPSTREAM_BUDGET.keys.length, 1);
-  assert.deepEqual(r.data.map(refOf), ['bukhari:1', 'muslim:809 a']);
-  assert.deepEqual(r.missing, ['bukhari:9999']);
+  const r = await withGlobalFetch(up, () => handleRefs(['bukhari:1', 'muslim:809 a', 'bukhari:9999'], env()));
+  assert.equal(up.calls.length, 0);
+  assert.deepEqual(r.data, []);
+  assert.deepEqual(r.unavailable, ['bukhari:1', 'muslim:809 a', 'bukhari:9999']);
+  assert.deepEqual(r.missing, []);
 });
 
 test('a collection already copied is answered from the copy while the others are still being filled', async () => {
@@ -169,27 +159,11 @@ test('a collection already copied is answered from the copy while the others are
   const step = await refreshStep(e, { fetch: sunnah(), now: () => T0 });
   assert.deepEqual([step.collection, step.done], ['bukhari', true]);
   const up = sunnah();
-  const r = await handleRefs(['bukhari:9999', 'bukhari:1', 'muslim:809 a'], e, { fetch: up, now: () => T0 });
-  assert.equal(up.calls.length, 1);
-  assert.equal(up.calls[0].url.searchParams.get('refs'), 'muslim:809 a', 'only the collection not yet copied goes to Sunnah.com');
-  assert.deepEqual(r.data.map(refOf), ['bukhari:1', 'muslim:809 a']);
+  const r = await withGlobalFetch(up, () => handleRefs(['bukhari:9999', 'bukhari:1', 'muslim:809 a'], e));
+  assert.equal(up.calls.length, 0);
+  assert.deepEqual(r.data.map(refOf), ['bukhari:1']);
   assert.deepEqual(r.missing, ['bukhari:9999']);
-});
-
-test('direct calls, from any address, spend one shared budget; over it, a reference is "unavailable" and Sunnah.com is not called', async () => {
-  const up = sunnah();
-  const e = env({ UPSTREAM_BUDGET: budget(1) });
-  const [first, second] = await withGlobalFetch(up, async () => [
-    await (await worker.fetch(new Request('https://x/v1/refs?refs=bukhari:1', { headers: { 'CF-Connecting-IP': '203.0.113.9' } }), e)).json(),
-    await (await worker.fetch(new Request('https://x/v1/refs?refs=bukhari:2017', { headers: { 'CF-Connecting-IP': '198.51.100.7' } }), e)).json(),
-  ]);
-  assert.equal(up.calls.length, 1, 'the second address finds the budget spent, so Sunnah.com is not asked');
-  assert.deepEqual(first.data.map(d => d.hadithNumber), ['1']);
-  assert.deepEqual(second.unavailable, ['bukhari:2017']);
-  assert.deepEqual(second.missing, [], 'an unchecked reference is never reported as missing');
-  const [k1, k2] = e.UPSTREAM_BUDGET.keys;
-  assert.equal(k1, k2, 'one key for every caller, so the budget is shared');
-  assert.ok(!k1.includes('203.0.113.9') && !k2.includes('198.51.100.7'), 'the budget is not per address');
+  assert.deepEqual(r.unavailable, ['muslim:809 a'], 'a collection not yet copied is unavailable, not missing');
 });
 
 test('a page that fails is fetched again on the next run, so nothing is skipped', async () => {
@@ -199,7 +173,7 @@ test('a page that fails is fetched again on the next run, so nothing is skipped'
   assert.deepEqual([first.collection, first.page, first.fetched], ['bukhari', 1, false]);
   await fillAll(e, up, T0);
   assert.deepEqual(up.calls.filter(c => c.url.searchParams.get('collection') === 'bukhari').map(c => c.url.searchParams.get('page')), ['1', '1', '2', '3']);
-  const r = await handleRefs(BUKHARI, e, { fetch: sunnah({ fail: true }), now: () => T0 });
+  const r = await handleRefs(BUKHARI, e);
   assert.deepEqual(r.data.map(refOf), BUKHARI);
 });
 
@@ -212,11 +186,11 @@ test('30 days after a complete pass the copy is refreshed; it keeps answering me
   const up = sunnah({ pageSize: 2, drop: ['bukhari:2017'] });
   const step = await refreshStep(e, { fetch: up, now: () => later });
   assert.deepEqual([step.collection, step.page], ['bukhari', 1]);
-  const during = await handleRefs(['bukhari:2017', 'bukhari:5027'], e, { fetch: sunnah({ fail: true }), now: () => later });
+  const during = await handleRefs(['bukhari:2017', 'bukhari:5027'], e);
   assert.deepEqual(during.data.map(d => d.hadithNumber), ['2017', '5027'], 'mid-pass, the copy still answers');
 
   await fillAll(e, up, later);
-  const after = await handleRefs(['bukhari:1', 'bukhari:2017'], e, { fetch: sunnah({ fail: true }), now: () => later });
+  const after = await handleRefs(['bukhari:1', 'bukhari:2017'], e);
   assert.deepEqual(after.data.map(d => d.hadithNumber), ['1']);
   assert.equal(after.data[0].fetchedAt, new Date(later).toISOString());
   assert.deepEqual(after.missing, ['bukhari:2017']);
@@ -230,33 +204,18 @@ test('no API key or no database: a scheduled run does nothing', async () => {
   }
 });
 
-test('a copy that cannot be read: checks fall back to Sunnah.com behind the budget', async () => {
-  const up = sunnah();
-  const r = await handleRefs(['bukhari:1'], env({ HADITH_DB: d1({ broken: true }) }), { fetch: up, now: () => T0 });
-  assert.equal(up.calls.length, 1);
-  assert.deepEqual(r.data.map(d => d.hadithNumber), ['1']);
-});
-
-test('Sunnah.com unreachable before the copy is filled: a reference is "unavailable", never "missing"', async () => {
-  const r = await handleRefs(['bukhari:2017'], env(), { fetch: sunnah({ fail: true }), now: () => T0 });
-  assert.deepEqual(r.unavailable, ['bukhari:2017']);
-  assert.deepEqual(r.missing, []);
-});
-
-test('no API key, no budget binding, or a binding that fails: checks never call Sunnah.com', async () => {
-  const brokenBudget = { async limit() { throw new Error('binding error'); } };
-  for (const e of [env({ SUNNAH_API_KEY: undefined }), env({ UPSTREAM_BUDGET: undefined }), env({ UPSTREAM_BUDGET: brokenBudget })]) {
-    const up = sunnah();
-    const r = await handleRefs(['bukhari:1'], e, { fetch: up, now: () => T0 });
-    assert.equal(up.calls.length, 0);
+test('a copy that cannot be read, or none yet: a reference is "unavailable", never "missing"', async () => {
+  for (const e of [env({ HADITH_DB: d1({ broken: true }) }), env({ HADITH_DB: undefined })]) {
+    const r = await handleRefs(['bukhari:1'], e);
     assert.deepEqual(r.unavailable, ['bukhari:1']);
+    assert.deepEqual(r.missing, []);
   }
 });
 
 test('records are trimmed to English and Arabic text, numbers and graded grades', async () => {
   const e = env();
   await fillAll(e, sunnah(), T0);
-  const r = await handleRefs(['ibnmajah:224'], e, { fetch: sunnah({ fail: true }), now: () => T0 });
+  const r = await handleRefs(['ibnmajah:224'], e);
   const rec = r.data[0];
   assert.deepEqual(Object.keys(rec).sort(), ['bookNumber', 'chapterId', 'collection', 'fetchedAt', 'hadith', 'hadithNumber']);
   assert.ok(rec.hadith.every(h => h.lang === 'en' || h.lang === 'ar'));
@@ -300,12 +259,13 @@ test('HTTP: the per-address rate limiter is asked with the client address and a 
   assert.deepEqual(keys, ['203.0.113.9']);
 });
 
-test('HTTP: on a direct call the API key goes only in the request header, never in the response', async () => {
+test('HTTP: a check never calls Sunnah.com, and the API key is never in the response', async () => {
   const up = sunnah();
-  const text = await withGlobalFetch(up, async () => (await worker.fetch(new Request('https://x/v1/refs?refs=bukhari:1,bukhari:9999'), env())).text());
-  assert.equal(up.calls.length, 1);
-  assert.equal(up.calls[0].headers['X-API-Key'], KEY);
-  assert.ok(!up.calls[0].url.href.includes(KEY));
+  const e = env();
+  await fillAll(e, up, T0);
+  const filled = up.calls.length;
+  const text = await withGlobalFetch(up, async () => (await worker.fetch(new Request('https://x/v1/refs?refs=bukhari:1,bukhari:9999'), e)).text());
+  assert.equal(up.calls.length, filled);
   assert.ok(!text.includes(KEY));
   assert.ok(text.includes('"hadithNumber":"1"'));
 });
@@ -323,7 +283,7 @@ test('HTTP: an answer from the copy is served end to end with CORS, the Sunnah.c
 });
 
 test('HTTP: answers are never stored by browsers or proxies, so an "unavailable" answer is not replayed later', async () => {
-  const res = await withGlobalFetch(sunnah({ fail: true }), () => worker.fetch(new Request('https://x/v1/refs?refs=bukhari:1'), env()));
+  const res = await worker.fetch(new Request('https://x/v1/refs?refs=bukhari:1'), env());
   assert.equal(res.status, 200);
   assert.deepEqual((await res.json()).unavailable, ['bukhari:1']);
   assert.equal(res.headers.get('Cache-Control'), 'no-store');
@@ -339,7 +299,7 @@ test('the scheduled handler runs one fill step', async () => {
   });
   assert.equal(up.calls.length, 1);
   assert.equal(up.calls[0].url.searchParams.get('collection'), 'bukhari');
-  const r = await handleRefs(['bukhari:1'], e, { fetch: sunnah({ fail: true }), now: () => T0 });
+  const r = await handleRefs(['bukhari:1'], e);
   assert.deepEqual(r.data.map(d => d.hadithNumber), ['1']);
 });
 
@@ -350,8 +310,8 @@ test('the service writes no log lines (no request logs)', async () => {
   try {
     const e = env();
     await fillAll(e, sunnah(), T0);
-    await handleRefs(['bukhari:1', 'bukhari:9999'], e, { fetch: sunnah(), now: () => T0 });
-    await handleRefs(['bukhari:1'], env(), { fetch: sunnah({ fail: true }), now: () => T0 });
+    await handleRefs(['bukhari:1', 'bukhari:9999'], e);
+    await handleRefs(['bukhari:1'], env());
     await worker.fetch(new Request('https://x/v1/refs?refs=bad'), env());
   } finally {
     Object.assign(console, orig);

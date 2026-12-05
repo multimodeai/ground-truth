@@ -20,13 +20,9 @@
 //     day, far under the key's 5 a second and 5,000 a day. A collection is
 //     fetched again 30 days after its last complete pass, and hadiths
 //     Sunnah.com no longer lists are dropped at the end of each pass.
-//   - Until a collection's first pass is complete, a reference in it that the
-//     copy does not hold yet is asked from Sunnah.com directly, behind a
-//     backstop: the UPSTREAM_BUDGET rate limit, 3 calls a minute with one key
-//     for every caller. Cloudflare counts that limit per location, so it
-//     limits each location, not the worldwide total; what keeps the key's
-//     daily budget safe is the copy. Past the limit, such a reference comes
-//     back "unavailable", and the checkers offer an "Open on Sunnah.com" link.
+//   - Until a collection's first pass is complete (about 12 hours after a
+//     deploy), a reference the copy does not hold yet comes back
+//     "unavailable", and the checkers offer an "Open on Sunnah.com" link.
 //   - Holds the Sunnah.com API key as a Cloudflare secret (SUNNAH_API_KEY).
 //     The key never appears in a response, a log or this repository.
 //   - Rate-limits each client address (Cloudflare's rate-limiting binding).
@@ -45,7 +41,6 @@ const REF_RE = /^([a-z]+):(\d{1,5})( [a-z])?$/;
 const DAY = 86400000;
 const API = 'https://api.sunnah.com/v1/hadiths';
 const UPSTREAM_TIMEOUT_MS = 8000;
-const UPSTREAM_BUDGET_KEY = 'sunnah-api';
 const ROWS_PER_INSERT = 20; // 4 values a row, under D1's 100 bound values per query
 
 const CORS = {
@@ -115,14 +110,6 @@ async function fetchSunnah(url, env, doFetch) {
   }
 }
 
-// Every direct call to Sunnah.com from a check, whoever asked, counts against
-// one shared key on the UPSTREAM_BUDGET binding. No binding, or a binding
-// that fails, means no call.
-async function upstreamAllowed(env) {
-  if (!env.UPSTREAM_BUDGET) return false;
-  try { return (await env.UPSTREAM_BUDGET.limit({ key: UPSTREAM_BUDGET_KEY })).success === true; } catch (e) { return false; }
-}
-
 // What the copy holds for these references, and which collections have had
 // a complete pass (so a number missing from the copy is not on Sunnah.com).
 // A copy that cannot be read counts as empty.
@@ -143,23 +130,9 @@ async function readCopy(refs, db) {
   return { records, complete };
 }
 
-export async function handleRefs(refs, env, options) {
-  const opts = options || {};
-  const now = opts.now ? opts.now() : Date.now();
-  const doFetch = opts.fetch || fetch;
-
+export async function handleRefs(refs, env) {
   const { records, complete } = await readCopy(refs, env.HADITH_DB);
   const missing = new Set(refs.filter(r => !records.has(r) && complete.has(r.split(':')[0])));
-  const toFetch = refs.filter(r => !records.has(r) && !missing.has(r));
-  if (toFetch.length && env.SUNNAH_API_KEY && await upstreamAllowed(env)) {
-    const body = await fetchSunnah(API + '/refs?refs=' + toFetch.map(encodeURIComponent).join(','), env, doFetch);
-    if (body) {
-      const asked = new Set(toFetch);
-      const fetchedAt = new Date(now).toISOString();
-      for (const rec of body.data) if (asked.has(refOf(rec))) records.set(refOf(rec), trimRecord(rec, fetchedAt));
-      for (const ref of body.missing || []) if (asked.has(ref)) missing.add(ref);
-    }
-  }
 
   const data = [], unavailable = [];
   for (const ref of refs) {

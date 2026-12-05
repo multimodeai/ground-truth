@@ -10,7 +10,7 @@ A small Cloudflare Worker that answers one question for the Ground Truth browser
 - **What the limits do and do not stop:** one address can still fetch about 200 hadiths a minute (10 requests of 20 references). That is enough for a person checking pages many times over, but a determined person who already knows the numbers could copy a collection over some hours: about 3 hours for all six books (roughly 34,000 hadiths, see below), from one address, with no key.
 - **Its own copy of the six books, in Cloudflare D1** (`schema.sql`), as Sunnah.com recommends ("make your own cache or database to serve your app", refreshed at least monthly). An ordinary check reads the copy and does not call the Sunnah.com API. Once a collection has had a complete pass, a number the copy does not hold is answered `missing`.
 - **Filled and refreshed on a schedule** (the cron in `wrangler.toml`, every 2 minutes). Each run fetches at most one page of 100 hadiths from Sunnah.com's list endpoint (`/v1/hadiths?collection=...&limit=100&page=...`), so at most 720 requests a day, far under the key's 5 a second and 5,000 a day. A full pass of the six books takes about 12 hours. Each collection is fetched again 30 days after its last complete pass, and hadiths Sunnah.com no longer lists are dropped at the end of the pass. Each record carries its `fetchedAt` date.
-- **Before the first pass is complete**, a reference in a collection not yet copied is asked from Sunnah.com directly, behind a backstop: the `UPSTREAM_BUDGET` rate limit, 3 calls a minute with one key for every caller. Cloudflare counts that limit per location, so it limits each location, not the worldwide total; what keeps the key's daily budget safe is the copy. Past the limit, or if Sunnah.com cannot be reached, such references come back under `unavailable` (never `missing`) and the checkers show "reference check unavailable" with an "Open on Sunnah.com" link. Without the binding, checks never call Sunnah.com.
+- **Before the first pass is complete** (about 12 hours after a deploy, or if the copy is lost), a reference the copy does not hold yet comes back under `unavailable` (never `missing`), and the checkers show "reference check unavailable" with an "Open on Sunnah.com" link. A check never calls Sunnah.com itself.
 - **Rate-limited per address:** 10 requests a minute (Cloudflare's rate-limiting binding).
 - **Nothing is cached by browsers:** every answer is sent with `Cache-Control: no-store`, so an "unavailable" answer never sticks in a browser, and the extension keeps nothing beyond the open page.
 - **No request logs.** Nothing in `src/index.js` logs a reference or an address, and Workers observability is off in `wrangler.toml`. Do not add a Logpush job.
@@ -47,7 +47,7 @@ You need the Cloudflare account that will run it and the Sunnah.com API key. Bef
 - **D1 storage:** 500 MB per database. Estimated copy: about 66 MB (see below).
 - **D1 writes:** 100,000 rows a day. A pass writes one row per hadith, at most about 72,000 a day while it runs; checks write nothing.
 - **D1 reads:** 5 million rows a day. A check reads at most 20 hadith rows plus 6 progress rows.
-- **Sunnah.com key:** 5 requests a second and 5,000 a day. The fill uses at most 720 a day; direct calls from checks happen only before the first pass is complete, behind the backstop above.
+- **Sunnah.com key:** 5 requests a second and 5,000 a day. The fill uses at most 720 a day; checks never call Sunnah.com.
 
 ## How the copy is filled (decided 1 Dec 2026)
 

@@ -272,6 +272,19 @@ check('ordinary prose with the word "Muslim" or "Bukhari" and a number is not a 
   }
 });
 
+check('a number that describes a collection (its size, volumes, or a list position) is not a citation', () => {
+  // Oracle: by their plain meaning these sentences cite no hadith.
+  for (const text of [
+    'Sahih al-Bukhari (7,563 hadiths) and Sahih Muslim (7,500 hadiths)',
+    'Sahih al-Bukhari, 7,563 hadiths',
+    'Sunan Abu Dawud (4,800 hadith)',
+    'Sahih al-Bukhari (9 volumes, Darussalam)',
+    'The six books:\n1. Sahih al-Bukhari\n2. Sahih Muslim\n3. Sunan Abu Dawud\n4. Jami at-Tirmidhi\n5. Sunan an-Nasa\'i\n6. Sunan Ibn Majah',
+  ]) {
+    assertEqual(C.findHadithCitations(text).length, 0, JSON.stringify(text) + ' cites no hadith');
+  }
+});
+
 check('real citations with a full or bare collection name are still found', () => {
   const ids = t => C.findHadithCitations(t).map(c => c.collectionId + ':' + c.number + (c.subLetter || '')).join(',');
   assertEqual(ids('See Sahih Muslim 5027.'), 'muslim:5027');

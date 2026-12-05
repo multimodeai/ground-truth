@@ -46,16 +46,3 @@ namespace_id = "7301"
   [ratelimits.simple]
   limit = 10
   period = 60
-
-# Backstop for direct calls to Sunnah.com, which a check makes only for a
-# collection whose first pass is not complete yet: 3 a minute, with one key
-# for every caller. Cloudflare counts rate limits per location, so this limits
-# each location, not the worldwide total; the copy is what keeps the key's
-# daily budget safe. Without this binding, checks never call Sunnah.com.
-[[ratelimits]]
-name = "UPSTREAM_BUDGET"
-namespace_id = "7302"
-
-  [ratelimits.simple]
-  limit = 3
-  period = 60
