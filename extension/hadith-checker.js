@@ -148,13 +148,17 @@ window.GroundTruthHadithChecker = window.GroundTruthHadithChecker || (() => {
     //                        AH)" - same trap without the dash.
     //   - a count of things, on the same line as the number ("4,800 hadith",
     //                        "9 volumes", "7,563 hadiths"): it describes the
-    //                        collection, not a hadith in it. A thousands
-    //                        separator counts only before such a word, so a
-    //                        compact list "Sahih Muslim 223,224" is still read.
+    //                        collection, not a hadith in it. A bare number is
+    //                        a count only before a plural word (a singular
+    //                        "Sahih Muslim 8 hadith states..." is a citation);
+    //                        a thousands separator counts only before such a
+    //                        word, singular included, so a compact list
+    //                        "Sahih Muslim 223,224" is still read.
     const SAME_LINE_SPACE = '[^\\S\\r\\n\\u2028\\u2029]';
-    const SIZE_WORD = '(?:hadiths?|ahadith|volumes?|books|narrations)\\b';
+    const SIZE_WORD_PLURAL = '(?:hadiths|ahadith|volumes|books|narrations)\\b';
+    const SIZE_WORD_AFTER_DIGIT_GROUP = '(?:hadiths?|ahadith|volumes?|books|narrations)\\b';
     const NUMBER_GUARDS = '(?!\\s*:\\s*\\d)(?!\\s*[-\\u2013\\u2014]\\s*\\d)(?!\\s*\\/\\s*\\d)(?!\\.\\d)(?!\\s*(?:AH|CE|H\\.?)\\b)' +
-      '(?!' + SAME_LINE_SPACE + '+' + SIZE_WORD + ')(?!,\\d{3}(?!\\d)' + SAME_LINE_SPACE + '*' + SIZE_WORD + ')';
+      '(?!' + SAME_LINE_SPACE + '+' + SIZE_WORD_PLURAL + ')(?!,\\d{3}(?!\\d)' + SAME_LINE_SPACE + '*' + SIZE_WORD_AFTER_DIGIT_GROUP + ')';
     bareNumberRe = new RegExp(
       '(' + fullAlt + ')\\b(?:' + SAME_LINE_SPACE + '|[,(\\[])*(\\d{1,5})([a-z])?\\b' + NUMBER_GUARDS,
       'gi'

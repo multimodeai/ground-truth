@@ -294,6 +294,9 @@ check('real citations followed by "Book", "chapter", a compact list or other Uni
   assertEqual(ids('Sahih Muslim 223 chapter on purity'), 'muslim:223');
   assertEqual(ids('Sahih al-Bukhari 1\nBook 1'), 'bukhari:1');
   assertEqual(ids('Sahih Muslim 223,224'), 'muslim:223');
+  assertEqual(ids('Sahih al-Bukhari 1 hadith is famous'), 'bukhari:1');
+  assertEqual(ids('Sahih Muslim 8 hadith states that deeds are by intentions'), 'muslim:8');
+  assertEqual(ids('Sahih al-Bukhari 1 hadith: actions are by intentions'), 'bukhari:1');
   assertEqual(ids('Sahih al-Bukhari\u202f1'), 'bukhari:1', 'a narrow no-break space');
   assertEqual(ids('Sahih Muslim\u00a0223'), 'muslim:223', 'a no-break space');
 });
