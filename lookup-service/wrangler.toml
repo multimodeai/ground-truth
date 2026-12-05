@@ -1,0 +1,48 @@
+# Cloudflare Worker config for Ground Truth's hadith lookup service.
+# Deploy steps are in README.md in this folder. Nothing here is secret: the
+# Sunnah.com API key is set separately with `npx wrangler secret put SUNNAH_API_KEY`.
+name = "ground-truth-hadith-lookup"
+# src/worker.js only re-exports the handler from src/index.js: the Workers
+# runtime will not start an entry module that exports plain values.
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+
+# Must match DEFAULT_LOOKUP_URL in mcp-server/lookup.js and LOOKUP_SERVICE_URL
+# in extension/background.js. Needs the multimodeai.com zone on this
+# Cloudflare account; if the service runs elsewhere, change all three.
+routes = [
+  { pattern = "hadith-lookup.multimodeai.com", custom_domain = true }
+]
+
+# No request logs: Workers Logs and traces stay off, and nothing in
+# src/index.js writes a log line. Do not add a Logpush job for this Worker.
+[observability]
+enabled = false
+
+# The service's copy of the six books. Create it once, paste the id here,
+# then apply schema.sql (see README.md):
+#   npx wrangler d1 create ground-truth-hadith
+[[d1_databases]]
+binding = "HADITH_DB"
+database_name = "ground-truth-hadith"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+# Fills and refreshes the copy: every 2 minutes, one page of 100 hadiths from
+# Sunnah.com, so at most 720 requests a day (the key allows 5,000) and about
+# 72,000 rows written a day while a pass runs (D1's free plan allows 100,000).
+# A full pass of the six books takes about 12 hours.
+[triggers]
+crons = ["*/2 * * * *"]
+
+# Per-address rate limit: 10 requests a minute (each request is at most 20
+# references), so one address can fetch at most about 200 hadiths a minute.
+# It slows one address down; it does not cap the total. Confirm this limit
+# against Sunnah.com's reply to the owner's email before deploying.
+# namespace_id is any number unique on the account.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "7301"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60

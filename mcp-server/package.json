@@ -1,22 +1,28 @@
 {
   "name": "@hududed/ground-truth-mcp",
-  "version": "0.2.1",
-  "description": "MCP server exposing Ground Truth's citation-fidelity engine as a tool for MCP-compatible AI clients (Claude Desktop, Claude Code, Cursor, etc). Checks whether an AI's Quran and hadith citations actually exist and match the real text - deterministic, not an AI judgment call.",
+  "version": "0.3.0",
+  "description": "Ground Truth's citation checker for AI tools: a command-line checker (ground-truth check) and an MCP server, on the same engine as the browser extension. Checks whether Quran and hadith citations exist and whether quoted words match the source (Tanzil for Quran, Sunnah.com for hadith).",
   "type": "commonjs",
   "main": "server.js",
   "bin": {
-    "ground-truth-mcp": "server.js"
+    "ground-truth-mcp": "server.js",
+    "ground-truth": "cli.js"
   },
   "publishConfig": {
     "access": "public"
   },
   "files": [
     "server.js",
+    "cli.js",
+    "engine.js",
+    "lookup.js",
     "vendor",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
-    "prepack": "node build-vendor.js"
+    "prepack": "node build-vendor.js",
+    "test": "node test.js && node cli.test.js"
   },
   "keywords": [
     "mcp",
@@ -24,10 +30,15 @@
     "quran",
     "hadith",
     "citation-checker",
-    "fact-check"
+    "fact-check",
+    "cli",
+    "sunnah"
   ],
   "license": "SEE LICENSE IN LICENSE",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.0"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }
