@@ -26,7 +26,7 @@ const path = require('path');
 // the extension fetches against this one). Override with
 // GROUND_TRUTH_LOOKUP_URL, for example to point at a local copy of
 // lookup-service/ during development.
-const DEFAULT_LOOKUP_URL = 'https://hadith-lookup.multimodeai.com';
+const DEFAULT_LOOKUP_URL = 'https://ground-truth-hadith-lookup.hudwahab.workers.dev';
 
 const SUNNAH_API = 'https://api.sunnah.com/v1/hadiths/refs';
 const CACHE_DAYS_FOUND = 30;
