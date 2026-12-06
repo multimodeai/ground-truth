@@ -4,7 +4,7 @@ Paste-ready text for the Chrome Web Store and addons.mozilla.org. It says exactl
 
 ## Short description (Chrome, 132 characters max; same as the manifest)
 
-Checks an AI's Quran and hadith citations: does the reference exist, do quoted words match? Hadith via Sunnah.com, reference only.
+Checks an AI's Quran and hadith citations: does the reference exist, do quoted words match? Hadith via Sunnah.com.
 
 ## Full description
 
@@ -14,7 +14,7 @@ Quran: does the cited surah and ayah exist, does quoted Arabic match the Tanzil 
 
 Hadith: does the cited number exist in that collection on Sunnah.com (Bukhari, Muslim, Abu Dawud, Tirmidhi, An-Nasa'i, Ibn Majah), and are quoted words in that hadith. Every result links to Sunnah.com. Where Sunnah.com lists a grade by a named scholar, it is shown with their name; for Bukhari and Muslim the collection itself is named as the source ("Grade: Sahih (al-Bukhari's own collection)"). Ground Truth never grades a hadith itself.
 
-What is sent: for hadith only, the reference (for example "bukhari:1") goes to Ground Truth's lookup service, which holds Sunnah.com access. Never the page text, the quote or anything about you. On by default; switch it off in the popup. Quran checks send nothing.
+What is sent: for hadith only, the reference (for example "bukhari:1") goes to Ground Truth's lookup service, which holds Sunnah.com access. Never the page text or the quote. Like any web request, it arrives from your IP address, which is used only for a rate limit and is not logged. On by default; switch it off in the popup. Quran checks send nothing.
 
 Also works on any page: select text, right-click, "Check with Ground Truth". Open source: https://github.com/multimodeai/ground-truth
 
