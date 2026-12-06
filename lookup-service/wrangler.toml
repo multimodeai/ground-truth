@@ -24,12 +24,15 @@ binding = "HADITH_DB"
 database_name = "ground-truth-hadith"
 database_id = "9b627e89-e9ed-46ba-a5c2-922b219731a5"
 
-# Fills and refreshes the copy: every 2 minutes, one page of 100 hadiths from
-# Sunnah.com, so at most 720 requests a day (the key allows 5,000) and about
-# 72,000 rows written a day while a pass runs (D1's free plan allows 100,000).
-# A full pass of the six books takes about 12 hours.
+# Fills and refreshes the copy: every minute, at most one request to
+# Sunnah.com (a collection's list of books, or up to 100 hadiths of one book).
+# A full pass of the six books (336 books, about 34,200 hadiths on 6 Dec 2026)
+# is about 540 requests, so it takes about 9 hours; then nothing is fetched
+# until a collection is due again 30 days later. At most 1,440 requests a day
+# (the key allows 5,000, and 5 a second), and about 35,000 rows written a pass
+# (D1's free plan allows 100,000 a day).
 [triggers]
-crons = ["*/2 * * * *"]
+crons = ["* * * * *"]
 
 # Per-address rate limit: 10 requests a minute (each request is at most 20
 # references), so one address can fetch at most about 200 hadiths a minute.

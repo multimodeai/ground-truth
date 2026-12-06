@@ -1,0 +1,2322 @@
+{
+ "_about": "Real responses from the Sunnah.com API, recorded on 2026-12-06 by scripts/record-fixtures.mjs, for offline tests of the scheduled fill: one list of books and a few pages of hadiths at 2 a page, plus what Sunnah.com answers for a hadith it cannot serve (Bukhari 6940) and for a route it does not have. Hadith text and grades are Sunnah.com's (https://sunnah.com); English translations belong to their publishers. Kept to a handful of hadiths, as Sunnah.com permits for selections; do not grow this into a copy of a collection.",
+ "responses": [
+  {
+   "request": "/v1/collections/bukhari/books?limit=100&page=1",
+   "status": 200,
+   "body": {
+    "data": [
+     {
+      "bookNumber": "1",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Revelation"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب بدء الوحى "
+       }
+      ],
+      "hadithStartNumber": 1,
+      "hadithEndNumber": 7,
+      "numberOfHadith": 7
+     },
+     {
+      "bookNumber": "2",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Belief"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الإيمان "
+       }
+      ],
+      "hadithStartNumber": 8,
+      "hadithEndNumber": 58,
+      "numberOfHadith": 51
+     },
+     {
+      "bookNumber": "3",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Knowledge"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب العلم "
+       }
+      ],
+      "hadithStartNumber": 59,
+      "hadithEndNumber": 134,
+      "numberOfHadith": 76
+     },
+     {
+      "bookNumber": "4",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Ablutions (Wudu')"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الوضوء"
+       }
+      ],
+      "hadithStartNumber": 135,
+      "hadithEndNumber": 247,
+      "numberOfHadith": 113
+     },
+     {
+      "bookNumber": "5",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Bathing (Ghusl)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الغسل "
+       }
+      ],
+      "hadithStartNumber": 248,
+      "hadithEndNumber": 293,
+      "numberOfHadith": 45
+     },
+     {
+      "bookNumber": "6",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Menstrual Periods"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الحيض "
+       }
+      ],
+      "hadithStartNumber": 294,
+      "hadithEndNumber": 333,
+      "numberOfHadith": 37
+     },
+     {
+      "bookNumber": "7",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Rubbing hands and feet with dust (Tayammum)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب التيمم "
+       }
+      ],
+      "hadithStartNumber": 334,
+      "hadithEndNumber": 348,
+      "numberOfHadith": 15
+     },
+     {
+      "bookNumber": "8",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Prayers (Salat)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الصلاة "
+       }
+      ],
+      "hadithStartNumber": 349,
+      "hadithEndNumber": 520,
+      "numberOfHadith": 167
+     },
+     {
+      "bookNumber": "9",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Times of the Prayers"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب مواقيت الصلاة "
+       }
+      ],
+      "hadithStartNumber": 521,
+      "hadithEndNumber": 602,
+      "numberOfHadith": 77
+     },
+     {
+      "bookNumber": "10",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Call to Prayers (Adhaan)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الأذان "
+       }
+      ],
+      "hadithStartNumber": 603,
+      "hadithEndNumber": 875,
+      "numberOfHadith": 266
+     },
+     {
+      "bookNumber": "11",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Friday Prayer"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الجمعة "
+       }
+      ],
+      "hadithStartNumber": 876,
+      "hadithEndNumber": 941,
+      "numberOfHadith": 65
+     },
+     {
+      "bookNumber": "12",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Fear Prayer"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب صلاة الخوف "
+       }
+      ],
+      "hadithStartNumber": 942,
+      "hadithEndNumber": 947,
+      "numberOfHadith": 6
+     },
+     {
+      "bookNumber": "13",
+      "book": [
+       {
+        "lang": "en",
+        "name": "The Two Festivals (Eids)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب العيدين "
+       }
+      ],
+      "hadithStartNumber": 948,
+      "hadithEndNumber": 989,
+      "numberOfHadith": 37
+     },
+     {
+      "bookNumber": "14",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Witr Prayer"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الوتر "
+       }
+      ],
+      "hadithStartNumber": 990,
+      "hadithEndNumber": 1004,
+      "numberOfHadith": 15
+     },
+     {
+      "bookNumber": "15",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Invoking Allah for Rain (Istisqaa)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الاستسقاء "
+       }
+      ],
+      "hadithStartNumber": 1005,
+      "hadithEndNumber": 1039,
+      "numberOfHadith": 34
+     },
+     {
+      "bookNumber": "16",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Eclipses"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الكسوف "
+       }
+      ],
+      "hadithStartNumber": 1040,
+      "hadithEndNumber": 1065,
+      "numberOfHadith": 24
+     },
+     {
+      "bookNumber": "17",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Prostration During Recital of Qur'an"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب سجود القرآن "
+       }
+      ],
+      "hadithStartNumber": 1067,
+      "hadithEndNumber": 1079,
+      "numberOfHadith": 13
+     },
+     {
+      "bookNumber": "18",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Shortening the Prayers (At-Taqseer)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب التقصير "
+       }
+      ],
+      "hadithStartNumber": 1080,
+      "hadithEndNumber": 1119,
+      "numberOfHadith": 39
+     },
+     {
+      "bookNumber": "19",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Prayer at Night (Tahajjud)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب التهجد "
+       }
+      ],
+      "hadithStartNumber": 1120,
+      "hadithEndNumber": 1187,
+      "numberOfHadith": 63
+     },
+     {
+      "bookNumber": "20",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Virtues of Prayer at Masjid Makkah and Madinah"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب فضل الصلاة فى مسجد مكة والمدينة "
+       }
+      ],
+      "hadithStartNumber": 1188,
+      "hadithEndNumber": 1197,
+      "numberOfHadith": 9
+     },
+     {
+      "bookNumber": "21",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Actions while Praying"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب العمل فى الصلاة "
+       }
+      ],
+      "hadithStartNumber": 1198,
+      "hadithEndNumber": 1223,
+      "numberOfHadith": 27
+     },
+     {
+      "bookNumber": "22",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Forgetfulness in Prayer"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب السهو "
+       }
+      ],
+      "hadithStartNumber": 1224,
+      "hadithEndNumber": 1236,
+      "numberOfHadith": 14
+     },
+     {
+      "bookNumber": "23",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Funerals (Al-Janaa'iz)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الجنائز"
+       }
+      ],
+      "hadithStartNumber": 1237,
+      "hadithEndNumber": 1394,
+      "numberOfHadith": 148
+     },
+     {
+      "bookNumber": "24",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Obligatory Charity Tax (Zakat)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الزكاة "
+       }
+      ],
+      "hadithStartNumber": 1395,
+      "hadithEndNumber": 1512,
+      "numberOfHadith": 112
+     },
+     {
+      "bookNumber": "25",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Hajj (Pilgrimage)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الحج "
+       }
+      ],
+      "hadithStartNumber": 1513,
+      "hadithEndNumber": 1771,
+      "numberOfHadith": 247
+     },
+     {
+      "bookNumber": "26",
+      "book": [
+       {
+        "lang": "en",
+        "name": "`Umrah (Minor pilgrimage)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب العمرة "
+       }
+      ],
+      "hadithStartNumber": 1773,
+      "hadithEndNumber": 1805,
+      "numberOfHadith": 30
+     },
+     {
+      "bookNumber": "27",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Pilgrims Prevented from Completing the Pilgrimage"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب المحصر "
+       }
+      ],
+      "hadithStartNumber": 1806,
+      "hadithEndNumber": 1820,
+      "numberOfHadith": 15
+     },
+     {
+      "bookNumber": "28",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Penalty of Hunting while on Pilgrimage"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب جزاء الصيد "
+       }
+      ],
+      "hadithStartNumber": 1821,
+      "hadithEndNumber": 1866,
+      "numberOfHadith": 46
+     },
+     {
+      "bookNumber": "29",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Virtues of Madinah"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب فضائل المدينة "
+       }
+      ],
+      "hadithStartNumber": 1867,
+      "hadithEndNumber": 1890,
+      "numberOfHadith": 24
+     },
+     {
+      "bookNumber": "30",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Fasting"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الصوم "
+       }
+      ],
+      "hadithStartNumber": 1891,
+      "hadithEndNumber": 2007,
+      "numberOfHadith": 112
+     },
+     {
+      "bookNumber": "31",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Praying at Night in Ramadaan (Taraweeh)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب صلاة التراويح "
+       }
+      ],
+      "hadithStartNumber": 2008,
+      "hadithEndNumber": 2013,
+      "numberOfHadith": 6
+     },
+     {
+      "bookNumber": "32",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Virtues of the Night of Qadr"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب فضل ليلة القدر "
+       }
+      ],
+      "hadithStartNumber": 2014,
+      "hadithEndNumber": 2024,
+      "numberOfHadith": 11
+     },
+     {
+      "bookNumber": "33",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Retiring to a Mosque for Remembrance of Allah (I'tikaf)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الاعتكاف "
+       }
+      ],
+      "hadithStartNumber": 2025,
+      "hadithEndNumber": 2046,
+      "numberOfHadith": 21
+     },
+     {
+      "bookNumber": "34",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Sales and Trade"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب البيوع"
+       }
+      ],
+      "hadithStartNumber": 2047,
+      "hadithEndNumber": 2238,
+      "numberOfHadith": 184
+     },
+     {
+      "bookNumber": "35",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Sales in which a Price is paid for Goods to be Delivered Later (As-Salam)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب السلم "
+       }
+      ],
+      "hadithStartNumber": 2239,
+      "hadithEndNumber": 2256,
+      "numberOfHadith": 16
+     },
+     {
+      "bookNumber": "36",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Shuf'a"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الشفعة "
+       }
+      ],
+      "hadithStartNumber": 2257,
+      "hadithEndNumber": 2259,
+      "numberOfHadith": 3
+     },
+     {
+      "bookNumber": "37",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Hiring"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الإجارة "
+       }
+      ],
+      "hadithStartNumber": 2260,
+      "hadithEndNumber": 2285,
+      "numberOfHadith": 25
+     },
+     {
+      "bookNumber": "38",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Transferance of a Debt from One Person to Another (Al-Hawaala)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الحوالات "
+       }
+      ],
+      "hadithStartNumber": 2287,
+      "hadithEndNumber": 2289,
+      "numberOfHadith": 3
+     },
+     {
+      "bookNumber": "39",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Kafalah"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الكفالة "
+       }
+      ],
+      "hadithStartNumber": 2290,
+      "hadithEndNumber": 2298,
+      "numberOfHadith": 9
+     },
+     {
+      "bookNumber": "40",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Representation, Authorization, Business by Proxy"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الوكالة "
+       }
+      ],
+      "hadithStartNumber": 2299,
+      "hadithEndNumber": 2319,
+      "numberOfHadith": 18
+     },
+     {
+      "bookNumber": "41",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Agriculture"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب المزارعة "
+       }
+      ],
+      "hadithStartNumber": 2320,
+      "hadithEndNumber": 2350,
+      "numberOfHadith": 28
+     },
+     {
+      "bookNumber": "42",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Distribution of Water"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب المساقاة "
+       }
+      ],
+      "hadithStartNumber": 2351,
+      "hadithEndNumber": 2383,
+      "numberOfHadith": 31
+     },
+     {
+      "bookNumber": "43",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Loans, Payment of Loans, Freezing of Property, Bankruptcy"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب فى الاستقراض "
+       }
+      ],
+      "hadithStartNumber": 2385,
+      "hadithEndNumber": 2409,
+      "numberOfHadith": 24
+     },
+     {
+      "bookNumber": "44",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Khusoomaat"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الخصومات "
+       }
+      ],
+      "hadithStartNumber": 2410,
+      "hadithEndNumber": 2425,
+      "numberOfHadith": 15
+     },
+     {
+      "bookNumber": "45",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Lost Things Picked up by Someone (Luqatah)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب فى اللقطة "
+       }
+      ],
+      "hadithStartNumber": 2426,
+      "hadithEndNumber": 2439,
+      "numberOfHadith": 15
+     },
+     {
+      "bookNumber": "46",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Oppressions"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب المظالم"
+       }
+      ],
+      "hadithStartNumber": 2440,
+      "hadithEndNumber": 2482,
+      "numberOfHadith": 43
+     },
+     {
+      "bookNumber": "47",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Partnership"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الشركة "
+       }
+      ],
+      "hadithStartNumber": 2483,
+      "hadithEndNumber": 2507,
+      "numberOfHadith": 22
+     },
+     {
+      "bookNumber": "48",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Mortgaging"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الرهن "
+       }
+      ],
+      "hadithStartNumber": 2508,
+      "hadithEndNumber": 2515,
+      "numberOfHadith": 8
+     },
+     {
+      "bookNumber": "49",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Manumission of Slaves"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب العتق "
+       }
+      ],
+      "hadithStartNumber": 2517,
+      "hadithEndNumber": 2559,
+      "numberOfHadith": 41
+     },
+     {
+      "bookNumber": "50",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Makaatib"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب المكاتب "
+       }
+      ],
+      "hadithStartNumber": 2560,
+      "hadithEndNumber": 2565,
+      "numberOfHadith": 6
+     },
+     {
+      "bookNumber": "51",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Gifts"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الهبة وفضلها والتحريض عليها "
+       }
+      ],
+      "hadithStartNumber": 2566,
+      "hadithEndNumber": 2636,
+      "numberOfHadith": 68
+     },
+     {
+      "bookNumber": "52",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Witnesses"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الشهادات "
+       }
+      ],
+      "hadithStartNumber": 2637,
+      "hadithEndNumber": 2689,
+      "numberOfHadith": 50
+     },
+     {
+      "bookNumber": "53",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Peacemaking"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الصلح"
+       }
+      ],
+      "hadithStartNumber": 2690,
+      "hadithEndNumber": 2710,
+      "numberOfHadith": 20
+     },
+     {
+      "bookNumber": "54",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Conditions"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الشروط "
+       }
+      ],
+      "hadithStartNumber": 2711,
+      "hadithEndNumber": 2737,
+      "numberOfHadith": 24
+     },
+     {
+      "bookNumber": "55",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Wills and Testaments (Wasaayaa)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الوصايا "
+       }
+      ],
+      "hadithStartNumber": 2738,
+      "hadithEndNumber": 2781,
+      "numberOfHadith": 44
+     },
+     {
+      "bookNumber": "56",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Fighting for the Cause of Allah (Jihaad)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الجهاد والسير "
+       }
+      ],
+      "hadithStartNumber": 2782,
+      "hadithEndNumber": 3090,
+      "numberOfHadith": 294
+     },
+     {
+      "bookNumber": "57",
+      "book": [
+       {
+        "lang": "en",
+        "name": "One-fifth of Booty to the Cause of Allah (Khumus)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب فرض الخمس "
+       }
+      ],
+      "hadithStartNumber": 3091,
+      "hadithEndNumber": 3155,
+      "numberOfHadith": 63
+     },
+     {
+      "bookNumber": "58",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Jizyah and Mawaada'ah"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الجزية والموادعة "
+       }
+      ],
+      "hadithStartNumber": 3156,
+      "hadithEndNumber": 3189,
+      "numberOfHadith": 30
+     },
+     {
+      "bookNumber": "59",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Beginning of Creation"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب بدء الخلق "
+       }
+      ],
+      "hadithStartNumber": 3190,
+      "hadithEndNumber": 3325,
+      "numberOfHadith": 131
+     },
+     {
+      "bookNumber": "60",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Prophets"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب أحاديث الأنبياء "
+       }
+      ],
+      "hadithStartNumber": 3326,
+      "hadithEndNumber": 3488,
+      "numberOfHadith": 154
+     },
+     {
+      "bookNumber": "61",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Virtues and Merits of the Prophet (pbuh) and his Companions"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب المناقب "
+       }
+      ],
+      "hadithStartNumber": 3489,
+      "hadithEndNumber": 3648,
+      "numberOfHadith": 151
+     },
+     {
+      "bookNumber": "62",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Companions of the Prophet"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب فضائل أصحاب النبى صلى الله عليه وسلم "
+       }
+      ],
+      "hadithStartNumber": 3649,
+      "hadithEndNumber": 3775,
+      "numberOfHadith": 120
+     },
+     {
+      "bookNumber": "63",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Merits of the Helpers in Madinah (Ansaar)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب مناقب الأنصار "
+       }
+      ],
+      "hadithStartNumber": 3776,
+      "hadithEndNumber": 3948,
+      "numberOfHadith": 172
+     },
+     {
+      "bookNumber": "64",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Military Expeditions led by the Prophet (pbuh) (Al-Maghaazi)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب المغازى "
+       }
+      ],
+      "hadithStartNumber": 3949,
+      "hadithEndNumber": 4473,
+      "numberOfHadith": 488
+     },
+     {
+      "bookNumber": "65",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Prophetic Commentary on the Qur'an (Tafseer of the Prophet (pbuh))"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب التفسير "
+       }
+      ],
+      "hadithStartNumber": 4474,
+      "hadithEndNumber": 4977,
+      "numberOfHadith": 499
+     },
+     {
+      "bookNumber": "66",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Virtues of the Qur'an"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب فضائل القرآن "
+       }
+      ],
+      "hadithStartNumber": 4978,
+      "hadithEndNumber": 5062,
+      "numberOfHadith": 87
+     },
+     {
+      "bookNumber": "67",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Wedlock, Marriage (Nikaah)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب النكاح "
+       }
+      ],
+      "hadithStartNumber": 5063,
+      "hadithEndNumber": 5250,
+      "numberOfHadith": 183
+     },
+     {
+      "bookNumber": "68",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Divorce"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الطلاق "
+       }
+      ],
+      "hadithStartNumber": 5251,
+      "hadithEndNumber": 5350,
+      "numberOfHadith": 95
+     },
+     {
+      "bookNumber": "69",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Supporting the Family"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب النفقات "
+       }
+      ],
+      "hadithStartNumber": 5351,
+      "hadithEndNumber": 5372,
+      "numberOfHadith": 22
+     },
+     {
+      "bookNumber": "70",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Food, Meals"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الأطعمة "
+       }
+      ],
+      "hadithStartNumber": 5373,
+      "hadithEndNumber": 5466,
+      "numberOfHadith": 95
+     },
+     {
+      "bookNumber": "71",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Sacrifice on Occasion of Birth (`Aqiqa)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب العقيقة "
+       }
+      ],
+      "hadithStartNumber": 5467,
+      "hadithEndNumber": 5474,
+      "numberOfHadith": 9
+     },
+     {
+      "bookNumber": "72",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Hunting, Slaughtering"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الذبائح والصيد "
+       }
+      ],
+      "hadithStartNumber": 5475,
+      "hadithEndNumber": 5544,
+      "numberOfHadith": 69
+     },
+     {
+      "bookNumber": "73",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Al-Adha Festival Sacrifice (Adaahi)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الأضاحي "
+       }
+      ],
+      "hadithStartNumber": 5545,
+      "hadithEndNumber": 5574,
+      "numberOfHadith": 30
+     },
+     {
+      "bookNumber": "74",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Drinks"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الأشربة "
+       }
+      ],
+      "hadithStartNumber": 5575,
+      "hadithEndNumber": 5639,
+      "numberOfHadith": 65
+     },
+     {
+      "bookNumber": "75",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Patients"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب المرضى "
+       }
+      ],
+      "hadithStartNumber": 5640,
+      "hadithEndNumber": 5677,
+      "numberOfHadith": 37
+     },
+     {
+      "bookNumber": "76",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Medicine"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الطب "
+       }
+      ],
+      "hadithStartNumber": 5678,
+      "hadithEndNumber": 5782,
+      "numberOfHadith": 93
+     },
+     {
+      "bookNumber": "77",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Dress"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب اللباس "
+       }
+      ],
+      "hadithStartNumber": 5783,
+      "hadithEndNumber": 5969,
+      "numberOfHadith": 185
+     },
+     {
+      "bookNumber": "78",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Good Manners and Form (Al-Adab)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الأدب "
+       }
+      ],
+      "hadithStartNumber": 5970,
+      "hadithEndNumber": 6226,
+      "numberOfHadith": 250
+     },
+     {
+      "bookNumber": "79",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Asking Permission"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الاستئذان "
+       }
+      ],
+      "hadithStartNumber": 6227,
+      "hadithEndNumber": 6303,
+      "numberOfHadith": 75
+     },
+     {
+      "bookNumber": "80",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Invocations"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الدعوات"
+       }
+      ],
+      "hadithStartNumber": 6304,
+      "hadithEndNumber": 6411,
+      "numberOfHadith": 106
+     },
+     {
+      "bookNumber": "81",
+      "book": [
+       {
+        "lang": "en",
+        "name": "To make the Heart Tender (Ar-Riqaq)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الرقاق"
+       }
+      ],
+      "hadithStartNumber": 6412,
+      "hadithEndNumber": 6593,
+      "numberOfHadith": 181
+     },
+     {
+      "bookNumber": "82",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Divine Will (Al-Qadar)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب القدر "
+       }
+      ],
+      "hadithStartNumber": 6594,
+      "hadithEndNumber": 6620,
+      "numberOfHadith": 26
+     },
+     {
+      "bookNumber": "83",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Oaths and Vows"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الأيمان والنذور "
+       }
+      ],
+      "hadithStartNumber": 6621,
+      "hadithEndNumber": 6707,
+      "numberOfHadith": 84
+     },
+     {
+      "bookNumber": "84",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Expiation for Unfulfilled Oaths"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب كفارات الأيمان "
+       }
+      ],
+      "hadithStartNumber": 6708,
+      "hadithEndNumber": 6722,
+      "numberOfHadith": 15
+     },
+     {
+      "bookNumber": "85",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Laws of Inheritance (Al-Faraa'id)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الفرائض "
+       }
+      ],
+      "hadithStartNumber": 6723,
+      "hadithEndNumber": 6771,
+      "numberOfHadith": 47
+     },
+     {
+      "bookNumber": "86",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Limits and Punishments set by Allah (Hudood)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الحدود "
+       }
+      ],
+      "hadithStartNumber": 6772,
+      "hadithEndNumber": 6859,
+      "numberOfHadith": 81
+     },
+     {
+      "bookNumber": "87",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Blood Money (Ad-Diyat)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الديات "
+       }
+      ],
+      "hadithStartNumber": 6861,
+      "hadithEndNumber": 6917,
+      "numberOfHadith": 55
+     },
+     {
+      "bookNumber": "88",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Apostates"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب استتابة المرتدين والمعاندين وقتالهم "
+       }
+      ],
+      "hadithStartNumber": 6918,
+      "hadithEndNumber": 6939,
+      "numberOfHadith": 21
+     },
+     {
+      "bookNumber": "89",
+      "book": [
+       {
+        "lang": "en",
+        "name": "(Statements made under) Coercion"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الإكراه"
+       }
+      ],
+      "hadithStartNumber": 6940,
+      "hadithEndNumber": 6952,
+      "numberOfHadith": 13
+     },
+     {
+      "bookNumber": "90",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Tricks"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الحيل "
+       }
+      ],
+      "hadithStartNumber": 6953,
+      "hadithEndNumber": 6981,
+      "numberOfHadith": 28
+     },
+     {
+      "bookNumber": "91",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Interpretation of Dreams"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب التعبير "
+       }
+      ],
+      "hadithStartNumber": 6982,
+      "hadithEndNumber": 7047,
+      "numberOfHadith": 61
+     },
+     {
+      "bookNumber": "92",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Afflictions and the End of the World"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الفتن "
+       }
+      ],
+      "hadithStartNumber": 7048,
+      "hadithEndNumber": 7136,
+      "numberOfHadith": 83
+     },
+     {
+      "bookNumber": "93",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Judgments (Ahkaam)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الأحكام "
+       }
+      ],
+      "hadithStartNumber": 7137,
+      "hadithEndNumber": 7225,
+      "numberOfHadith": 84
+     },
+     {
+      "bookNumber": "94",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Wishes"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب التمنى "
+       }
+      ],
+      "hadithStartNumber": 7226,
+      "hadithEndNumber": 7245,
+      "numberOfHadith": 20
+     },
+     {
+      "bookNumber": "95",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Accepting Information Given by a Truthful Person"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب أخبار الآحاد "
+       }
+      ],
+      "hadithStartNumber": 7246,
+      "hadithEndNumber": 7267,
+      "numberOfHadith": 21
+     },
+     {
+      "bookNumber": "96",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Holding Fast to the Qur'an and Sunnah"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب الاعتصام بالكتاب والسنة "
+       }
+      ],
+      "hadithStartNumber": 7268,
+      "hadithEndNumber": 7370,
+      "numberOfHadith": 97
+     },
+     {
+      "bookNumber": "97",
+      "book": [
+       {
+        "lang": "en",
+        "name": "Oneness, Uniqueness of Allah (Tawheed)"
+       },
+       {
+        "lang": "ar",
+        "name": "كتاب التوحيد "
+       }
+      ],
+      "hadithStartNumber": 7371,
+      "hadithEndNumber": 7563,
+      "numberOfHadith": 188
+     }
+    ],
+    "total": 97,
+    "limit": 100,
+    "previous": null,
+    "next": null
+   }
+  },
+  {
+   "request": "/v1/collections/bukhari/books/1/hadiths?limit=2&page=1",
+   "status": 200,
+   "body": {
+    "data": [
+     {
+      "collection": "bukhari",
+      "bookNumber": "1",
+      "chapterId": "1.00",
+      "hadithNumber": "1",
+      "hadith": [
+       {
+        "lang": "en",
+        "chapterNumber": "1",
+        "chapterTitle": "How the Divine Revelation started being revealed to Allah's Messenger",
+        "urn": 10,
+        "body": "<p>Narrated 'Umar bin Al-Khattab:\n</p>\n<p>\n I heard Allah's Messenger (ﷺ) saying, \"The reward of deeds depends upon the \n intentions and every person will get the reward according to what he \n has intended. So whoever emigrated for worldly benefits or for a woman\n to marry, his emigration was for what he emigrated for.\"\n</p>",
+        "grades": [
+         {
+          "graded_by": null,
+          "grade": "Sahih"
+         }
+        ]
+       },
+       {
+        "lang": "ar",
+        "chapterNumber": "1",
+        "chapterTitle": "باب كَيْفَ كَانَ بَدْءُ الْوَحْىِ إِلَى رَسُولِ اللَّهِ صلى الله عليه وسلم",
+        "urn": 100010,
+        "body": "<p>حَدَّثَنَا الْحُمَيْدِيُّ عَبْدُ اللَّهِ بْنُ الزُّبَيْرِ، قَالَ حَدَّثَنَا سُفْيَانُ، قَالَ حَدَّثَنَا يَحْيَى بْنُ سَعِيدٍ الأَنْصَارِيُّ، قَالَ أَخْبَرَنِي مُحَمَّدُ بْنُ إِبْرَاهِيمَ التَّيْمِيُّ، أَنَّهُ سَمِعَ عَلْقَمَةَ بْنَ وَقَّاصٍ اللَّيْثِيَّ، يَقُولُ سَمِعْتُ عُمَرَ بْنَ الْخَطَّابِ ـ رضى الله عنه ـ عَلَى الْمِنْبَرِ قَالَ سَمِعْتُ رَسُولَ اللَّهِ صلى الله عليه وسلم يَقُولُ ‏\"‏ إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى، فَمَنْ كَانَتْ هِجْرَتُهُ إِلَى دُنْيَا يُصِيبُهَا أَوْ إِلَى امْرَأَةٍ يَنْكِحُهَا فَهِجْرَتُهُ إِلَى مَا هَاجَرَ إِلَيْهِ ‏\"‏‏.‏</p>",
+        "grades": [
+         {
+          "graded_by": "",
+          "grade": "صحيح"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "collection": "bukhari",
+      "bookNumber": "1",
+      "chapterId": "2.00",
+      "hadithNumber": "2",
+      "hadith": [
+       {
+        "lang": "en",
+        "chapterNumber": "2",
+        "chapterTitle": "",
+        "urn": 20,
+        "body": "<p>\n\n Narrated 'Aisha:\n</p>\n<p>\n\n (the mother of the faithful believers) Al-Harith bin Hisham asked Allah's Messenger (ﷺ) \"O Allah's Messenger! How is the Divine Inspiration revealed to you?\" Allah's Messenger (ﷺ) replied, \"Sometimes it is (revealed) like the ringing of a bell, this form of Inspiration is the hardest of all and then this state passes off after I have grasped what is inspired. Sometimes the Angel comes in the form of a man and talks to me and I grasp whatever he says.\" 'Aisha added: Verily I saw the Prophet (ﷺ) being inspired divinely on a very cold day and noticed the sweat dropping from his forehead (as the Inspiration was over).\n</p>",
+        "grades": [
+         {
+          "graded_by": null,
+          "grade": "Sahih"
+         }
+        ]
+       },
+       {
+        "lang": "ar",
+        "chapterNumber": "2",
+        "chapterTitle": "باب",
+        "urn": 100020,
+        "body": "<p>حَدَّثَنَا عَبْدُ اللَّهِ بْنُ يُوسُفَ، قَالَ أَخْبَرَنَا مَالِكٌ، عَنْ هِشَامِ بْنِ عُرْوَةَ، عَنْ أَبِيهِ، عَنْ عَائِشَةَ أُمِّ الْمُؤْمِنِينَ ـ رضى الله عنها ـ أَنَّ الْحَارِثَ بْنَ هِشَامٍ ـ رضى الله عنه ـ سَأَلَ رَسُولَ اللَّهِ صلى الله عليه وسلم فَقَالَ يَا رَسُولَ اللَّهِ كَيْفَ يَأْتِيكَ الْوَحْىُ فَقَالَ رَسُولُ اللَّهِ صلى الله عليه وسلم ‏\"‏ أَحْيَانًا يَأْتِينِي مِثْلَ صَلْصَلَةِ الْجَرَسِ ـ وَهُوَ أَشَدُّهُ عَلَىَّ ـ فَيُفْصَمُ عَنِّي وَقَدْ وَعَيْتُ عَنْهُ مَا قَالَ، وَأَحْيَانًا يَتَمَثَّلُ لِيَ الْمَلَكُ رَجُلاً فَيُكَلِّمُنِي فَأَعِي مَا يَقُولُ ‏\"‏‏.‏ قَالَتْ عَائِشَةُ رضى الله عنها وَلَقَدْ رَأَيْتُهُ يَنْزِلُ عَلَيْهِ الْوَحْىُ فِي الْيَوْمِ الشَّدِيدِ الْبَرْدِ، فَيَفْصِمُ عَنْهُ وَإِنَّ جَبِينَهُ لَيَتَفَصَّدُ عَرَقًا‏.‏</p>",
+        "grades": [
+         {
+          "graded_by": "",
+          "grade": "صحيح"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "total": 7,
+    "limit": 2,
+    "previous": null,
+    "next": 2
+   }
+  },
+  {
+   "request": "/v1/collections/bukhari/books/1/hadiths?limit=2&page=2",
+   "status": 200,
+   "body": {
+    "data": [
+     {
+      "collection": "bukhari",
+      "bookNumber": "1",
+      "chapterId": "3.00",
+      "hadithNumber": "3",
+      "hadith": [
+       {
+        "lang": "en",
+        "chapterNumber": "3",
+        "chapterTitle": "",
+        "urn": 31,
+        "body": "<p>Narrated 'Aisha (the mother of the faithful believers): The commencement of the Divine Inspiration to Allah's Messenger (ﷺ) was in the form of good dreams which came true like bright daylight, and then the love of seclusion was bestowed upon him. He used to go in seclusion in the cave of Hira where he used to worship (Allah alone) continuously for many days before his desire to see his family. He used to take with him the journey food for the stay and then come back to (his wife) Khadija to take his food likewise again till suddenly the Truth descended upon him while he was in the cave of Hira. The angel came to him and asked him to read. The Prophet (ﷺ) replied, \"I do not know how to read.\" The Prophet (ﷺ) added, \"The angel caught me (forcefully) and pressed me so hard that I could not bear it any more. He then released me and again asked me to read and I replied, 'I do not know how to read.' Thereupon he caught me again and pressed me a second time till I could not bear it any more. He then released me and again asked me to read but again I replied, 'I do not know how to read (or what shall I read)?' Thereupon he caught me for the third time and pressed me, and then released me and said, 'Read in the name of your Lord, who has created (all that exists), created man from a clot. Read! And your Lord is the Most Generous.\" (96.1, 96.2, 96.3) Then Allah's Messenger (ﷺ) returned with the Inspiration and with his heart beating severely. Then he went to Khadija bint Khuwailid and said, \"Cover me! Cover me!\" They covered him till his fear was over and after that he told her everything that had happened and said, \"I fear that something may happen to me.\" Khadija replied, \"Never! By Allah, Allah will never disgrace you. You keep good relations with your kith and kin, help the poor and the destitute, serve your guests generously and assist the deserving calamity-afflicted ones.\" Khadija then accompanied him to her cousin Waraqa bin Naufal bin Asad bin 'Abdul 'Uzza, who, during the pre-Islamic Period became a Christian and used to write the writing with Hebrew letters. He would write from the Gospel in Hebrew as much as Allah wished him to write. He was an old man and had lost his eyesight. Khadija said to Waraqa, \"Listen to the story of your nephew, O my cousin!\" Waraqa asked, \"O my nephew! What have you seen?\" Allah's Messenger (ﷺ) described whatever he had seen. Waraqa said, \"This is the same one who keeps the secrets (angel Gabriel) whom Allah had sent to Moses. I wish I were young and could live up to the time when your people would turn you out.\" Allah's Messenger (ﷺ) asked, \"Will they drive me out?\" Waraqa replied in the affirmative and said, \"Anyone (man) who came with something similar to what you have brought was treated with hostility; and if I should remain alive till the day when you will be turned out then I would support you strongly.\" But after a few days Waraqa died and the Divine Inspiration was also paused for a while.</p>",
+        "grades": [
+         {
+          "graded_by": null,
+          "grade": "Sahih"
+         }
+        ]
+       },
+       {
+        "lang": "ar",
+        "chapterNumber": "3",
+        "chapterTitle": "باب",
+        "urn": 100030,
+        "body": "<p>حَدَّثَنَا يَحْيَى بْنُ بُكَيْرٍ، قَالَ حَدَّثَنَا اللَّيْثُ، عَنْ عُقَيْلٍ، عَنِ ابْنِ شِهَابٍ، عَنْ عُرْوَةَ بْنِ الزُّبَيْرِ، عَنْ عَائِشَةَ أُمِّ الْمُؤْمِنِينَ، أَنَّهَا قَالَتْ أَوَّلُ مَا بُدِئَ بِهِ رَسُولُ اللَّهِ صلى الله عليه وسلم مِنَ الْوَحْىِ الرُّؤْيَا الصَّالِحَةُ فِي النَّوْمِ، فَكَانَ لاَ يَرَى رُؤْيَا إِلاَّ جَاءَتْ مِثْلَ فَلَقِ الصُّبْحِ، ثُمَّ حُبِّبَ إِلَيْهِ الْخَلاَءُ، وَكَانَ يَخْلُو بِغَارِ حِرَاءٍ فَيَتَحَنَّثُ فِيهِ ـ وَهُوَ التَّعَبُّدُ ـ اللَّيَالِيَ ذَوَاتِ الْعَدَدِ قَبْلَ أَنْ يَنْزِعَ إِلَى أَهْلِهِ، وَيَتَزَوَّدُ لِذَلِكَ، ثُمَّ يَرْجِعُ إِلَى خَدِيجَةَ، فَيَتَزَوَّدُ لِمِثْلِهَا، حَتَّى جَاءَهُ الْحَقُّ وَهُوَ فِي غَارِ حِرَاءٍ، فَجَاءَهُ الْمَلَكُ فَقَالَ اقْرَأْ‏.‏ قَالَ ‏\"‏ مَا أَنَا بِقَارِئٍ ‏\"‏‏.‏ قَالَ ‏\"‏ فَأَخَذَنِي فَغَطَّنِي حَتَّى بَلَغَ مِنِّي الْجَهْدَ، ثُمَّ أَرْسَلَنِي فَقَالَ اقْرَأْ‏.‏ قُلْتُ مَا أَنَا بِقَارِئٍ‏.‏ فَأَخَذَنِي فَغَطَّنِي الثَّانِيَةَ حَتَّى بَلَغَ مِنِّي الْجَهْدَ، ثُمَّ أَرْسَلَنِي فَقَالَ اقْرَأْ‏.‏ فَقُلْتُ مَا أَنَا بِقَارِئٍ‏.‏ فَأَخَذَنِي فَغَطَّنِي الثَّالِثَةَ، ثُمَّ أَرْسَلَنِي فَقَالَ [quran sura=\"96\" aya_start=\"1\" aya_end=\"3\"]‏{‏اقْرَأْ بِاسْمِ رَبِّكَ الَّذِي خَلَقَ * خَلَقَ الإِنْسَانَ مِنْ عَلَقٍ * اقْرَأْ وَرَبُّكَ الأَكْرَمُ‏}‏ ‏\"‏‏.‏ فَرَجَعَ بِهَا رَسُولُ اللَّهِ صلى الله عليه وسلم يَرْجُفُ فُؤَادُهُ، فَدَخَلَ عَلَى خَدِيجَةَ بِنْتِ خُوَيْلِدٍ رضى الله عنها فَقَالَ ‏\"‏ زَمِّلُونِي زَمِّلُونِي ‏\"‏‏.‏ فَزَمَّلُوهُ حَتَّى ذَهَبَ عَنْهُ الرَّوْعُ، فَقَالَ لِخَدِيجَةَ وَأَخْبَرَهَا الْخَبَرَ ‏\"‏ لَقَدْ خَشِيتُ عَلَى نَفْسِي ‏\"‏‏.‏ فَقَالَتْ خَدِيجَةُ كَلاَّ وَاللَّهِ مَا يُخْزِيكَ اللَّهُ أَبَدًا، إِنَّكَ لَتَصِلُ الرَّحِمَ، وَتَحْمِلُ الْكَلَّ، وَتَكْسِبُ الْمَعْدُومَ، وَتَقْرِي الضَّيْفَ، وَتُعِينُ عَلَى نَوَائِبِ الْحَقِّ‏.‏ فَانْطَلَقَتْ بِهِ خَدِيجَةُ حَتَّى أَتَتْ بِهِ وَرَقَةَ بْنَ نَوْفَلِ بْنِ أَسَدِ بْنِ عَبْدِ الْعُزَّى ابْنَ عَمِّ خَدِيجَةَ ـ وَكَانَ امْرَأً تَنَصَّرَ فِي الْجَاهِلِيَّةِ، وَكَانَ يَكْتُبُ الْكِتَابَ الْعِبْرَانِيَّ، فَيَكْتُبُ مِنَ الإِنْجِيلِ بِالْعِبْرَانِيَّةِ مَا شَاءَ اللَّهُ أَنْ يَكْتُبَ، وَكَانَ شَيْخًا كَبِيرًا قَدْ عَمِيَ ـ فَقَالَتْ لَهُ خَدِيجَةُ يَا ابْنَ عَمِّ اسْمَعْ مِنَ ابْنِ أَخِيكَ‏.‏ فَقَالَ لَهُ وَرَقَةُ يَا ابْنَ أَخِي مَاذَا تَرَى فَأَخْبَرَهُ رَسُولُ اللَّهِ صلى الله عليه وسلم خَبَرَ مَا رَأَى‏.‏ فَقَالَ لَهُ وَرَقَةُ هَذَا النَّامُوسُ الَّذِي نَزَّلَ اللَّهُ عَلَى مُوسَى صلى الله عليه وسلم يَا لَيْتَنِي فِيهَا جَذَعًا، لَيْتَنِي أَكُونُ حَيًّا إِذْ يُخْرِجُكَ قَوْمُكَ‏.‏ فَقَالَ رَسُولُ اللَّهِ صلى الله عليه وسلم ‏\"‏ أَوَمُخْرِجِيَّ هُمْ ‏\"‏‏.‏ قَالَ نَعَمْ، لَمْ يَأْتِ رَجُلٌ قَطُّ بِمِثْلِ مَا جِئْتَ بِهِ إِلاَّ عُودِيَ، وَإِنْ يُدْرِكْنِي يَوْمُكَ أَنْصُرْكَ نَصْرًا مُؤَزَّرًا‏.‏ ثُمَّ لَمْ يَنْشَبْ وَرَقَةُ أَنْ تُوُفِّيَ وَفَتَرَ الْوَحْىُ‏.‏</p>",
+        "grades": [
+         {
+          "graded_by": "",
+          "grade": "صحيح"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "collection": "bukhari",
+      "bookNumber": "1",
+      "chapterId": "3.00",
+      "hadithNumber": "4",
+      "hadith": [
+       {
+        "lang": "en",
+        "chapterNumber": "3",
+        "chapterTitle": "",
+        "urn": 32,
+        "body": "<p>Narrated Jabir bin 'Abdullah Al-Ansari (while talking about the period of pause in revelation) reporting the speech of the Prophet: \"While I was walking, all of a sudden I heard a voice from the sky. I looked up and saw the same angel who had visited me at the cave of Hira' sitting on a chair between the sky and the earth. I got afraid of him and came back home and said, 'Wrap me (in blankets).' And then Allah revealed the following Holy Verses (of Quran): 'O you (i.e. Muhammad)! wrapped up in garments!' Arise and warn (the people against Allah's Punishment),... up to 'and desert the idols.' (74.1-5) After this the revelation started coming strongly, frequently and regularly.\"</p>",
+        "grades": [
+         {
+          "graded_by": null,
+          "grade": "Sahih"
+         }
+        ]
+       },
+       {
+        "lang": "ar",
+        "chapterNumber": "3",
+        "chapterTitle": "باب",
+        "urn": 100040,
+        "body": "<p>قَالَ ابْنُ شِهَابٍ وَأَخْبَرَنِي أَبُو سَلَمَةَ بْنُ عَبْدِ الرَّحْمَنِ، أَنَّ جَابِرَ بْنَ عَبْدِ اللَّهِ الأَنْصَارِيَّ، قَالَ ـ وَهُوَ يُحَدِّثُ عَنْ فَتْرَةِ الْوَحْىِ، فَقَالَ ـ فِي حَدِيثِهِ ‏\"‏ بَيْنَا أَنَا أَمْشِي، إِذْ سَمِعْتُ صَوْتًا، مِنَ السَّمَاءِ، فَرَفَعْتُ بَصَرِي فَإِذَا الْمَلَكُ الَّذِي جَاءَنِي بِحِرَاءٍ جَالِسٌ عَلَى كُرْسِيٍّ بَيْنَ السَّمَاءِ وَالأَرْضِ، فَرُعِبْتُ مِنْهُ، فَرَجَعْتُ فَقُلْتُ زَمِّلُونِي‏.‏ فَأَنْزَلَ اللَّهُ تَعَالَى [quran sura=\"74\" aya_start=\"1\" aya_end=\"5\"]‏{‏يَا أَيُّهَا الْمُدَّثِّرُ * قُمْ فَأَنْذِرْ‏}‏ إِلَى قَوْلِهِ [quran sura=\"74\" aya_start=\"5\" aya_end=\"5\"]‏{‏وَالرُّجْزَ فَاهْجُرْ‏}‏ فَحَمِيَ الْوَحْىُ وَتَتَابَعَ ‏\"‏‏.‏ تَابَعَهُ عَبْدُ اللَّهِ بْنُ يُوسُفَ وَأَبُو صَالِحٍ‏.‏ وَتَابَعَهُ هِلاَلُ بْنُ رَدَّادٍ عَنِ الزُّهْرِيِّ‏.‏ وَقَالَ يُونُسُ وَمَعْمَرٌ ‏\"‏ بَوَادِرُهُ ‏\"‏‏.‏</p>",
+        "grades": [
+         {
+          "graded_by": "",
+          "grade": "صحيح"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "total": 7,
+    "limit": 2,
+    "previous": 1,
+    "next": 3
+   }
+  },
+  {
+   "request": "/v1/collections/bukhari/books/1/hadiths?limit=2&page=3",
+   "status": 200,
+   "body": {
+    "data": [
+     {
+      "collection": "bukhari",
+      "bookNumber": "1",
+      "chapterId": "4.00",
+      "hadithNumber": "5",
+      "hadith": [
+       {
+        "lang": "en",
+        "chapterNumber": "4",
+        "chapterTitle": "",
+        "urn": 40,
+        "body": "<p>\n\n Narrated Said bin Jubair:\n</p>\n<p>\n\n Ibn 'Abbas in the explanation of the statement of Allah \"Move not your tongue concerning (the Quran) to make haste therewith.\" (75.16) said \"Allah's Messenger (ﷺ) used to bear the revelation with great trouble and used to move his lips (quickly) with the Inspiration.\" Ibn 'Abbas moved his lips saying, \"I am moving my lips in front of you as Allah's Messenger (ﷺ) used to move his.\" Said moved his lips saying: \"I am moving my lips, as I saw Ibn 'Abbas moving his.\" Ibn 'Abbas added, \"So Allah revealed 'Move not your tongue concerning (the Qur'an) to make haste therewith. It is for Us to collect it and to give you (O Muhammad) the ability to recite it (the Quran)' (75.16-17) which means that Allah will make him (the Prophet) remember the portion of the Qur'an which was revealed at that time by heart and recite it. The statement of Allah: 'And when we have recited it to you (O Muhammad through Gabriel) then you follow its (Quran) recital' (75.18) means 'listen to it and be silent.' Then it is for Us (Allah) to make it clear to you' (75.19) means 'Then it is (for Allah) to make you recite it (and its meaning will be clear by itself through your tongue). Afterwards, Allah's Messenger (ﷺ) used to listen to Gabriel whenever he came and after his departure he used to recite it as Gabriel had recited it.\"\n</p>",
+        "grades": [
+         {
+          "graded_by": null,
+          "grade": "Sahih"
+         }
+        ]
+       },
+       {
+        "lang": "ar",
+        "chapterNumber": "4",
+        "chapterTitle": "باب",
+        "urn": 100050,
+        "body": "<p>حَدَّثَنَا مُوسَى بْنُ إِسْمَاعِيلَ، قَالَ حَدَّثَنَا أَبُو عَوَانَةَ، قَالَ حَدَّثَنَا مُوسَى بْنُ أَبِي عَائِشَةَ، قَالَ حَدَّثَنَا سَعِيدُ بْنُ جُبَيْرٍ، عَنِ ابْنِ عَبَّاسٍ، فِي قَوْلِهِ تَعَالَى ‏[quran sura=\"75\" aya_start=\"16\" aya_end=\"16\"]{‏لاَ تُحَرِّكْ بِهِ لِسَانَكَ لِتَعْجَلَ بِهِ‏}‏ قَالَ كَانَ رَسُولُ اللَّهِ صلى الله عليه وسلم يُعَالِجُ مِنَ التَّنْزِيلِ شِدَّةً، وَكَانَ مِمَّا يُحَرِّكُ شَفَتَيْهِ ـ فَقَالَ ابْنُ عَبَّاسٍ فَأَنَا أُحَرِّكُهُمَا لَكُمْ كَمَا كَانَ رَسُولُ اللَّهِ صلى الله عليه وسلم يُحَرِّكُهُمَا‏.‏ وَقَالَ سَعِيدٌ أَنَا أُحَرِّكُهُمَا كَمَا رَأَيْتُ ابْنَ عَبَّاسٍ يُحَرِّكُهُمَا‏.‏ فَحَرَّكَ شَفَتَيْهِ ـ فَأَنْزَلَ اللَّهُ تَعَالَى [quran sura=\"75\" aya_start=\"16\" aya_end=\"17\"]‏{‏لاَ تُحَرِّكْ بِهِ لِسَانَكَ لِتَعْجَلَ بِهِ* إِنَّ عَلَيْنَا جَمْعَهُ وَقُرْآنَهُ‏}‏ قَالَ جَمْعُهُ لَهُ فِي صَدْرِكَ، وَتَقْرَأَهُ ‏[quran sura=\"75\" aya_start=\"18\" aya_end=\"18\"]{‏فَإِذَا قَرَأْنَاهُ فَاتَّبِعْ قُرْآنَهُ‏}‏ قَالَ فَاسْتَمِعْ لَهُ وَأَنْصِتْ ‏[quran sura=\"75\" aya_start=\"19\" aya_end=\"19\"]{‏ثُمَّ إِنَّ عَلَيْنَا بَيَانَهُ‏}‏ ثُمَّ إِنَّ عَلَيْنَا أَنْ تَقْرَأَهُ‏.‏ فَكَانَ رَسُولُ اللَّهِ صلى الله عليه وسلم بَعْدَ ذَلِكَ إِذَا أَتَاهُ جِبْرِيلُ اسْتَمَعَ، فَإِذَا انْطَلَقَ جِبْرِيلُ قَرَأَهُ النَّبِيُّ صلى الله عليه وسلم كَمَا قَرَأَهُ‏.‏</p>",
+        "grades": [
+         {
+          "graded_by": "",
+          "grade": "صحيح"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "collection": "bukhari",
+      "bookNumber": "1",
+      "chapterId": "5.00",
+      "hadithNumber": "6",
+      "hadith": [
+       {
+        "lang": "en",
+        "chapterNumber": "5",
+        "chapterTitle": "",
+        "urn": 50,
+        "body": "<p>\n Narrated Ibn 'Abbas:\n</p>\n<p>\n Allah's Messenger (ﷺ) was the most generous of all the people, and he used \n to reach the peak in generosity in the month of Ramadan when Gabriel \n met him. Gabriel used to meet him every night of Ramadan to teach him \n the Qur'an. Allah's Messenger (ﷺ) was the most generous person, even more \n generous than the strong uncontrollable wind (in readiness and haste \n to do charitable deeds).\n</p>",
+        "grades": [
+         {
+          "graded_by": null,
+          "grade": "Sahih"
+         }
+        ]
+       },
+       {
+        "lang": "ar",
+        "chapterNumber": "5",
+        "chapterTitle": "باب",
+        "urn": 100060,
+        "body": "<p>حَدَّثَنَا عَبْدَانُ، قَالَ أَخْبَرَنَا عَبْدُ اللَّهِ، قَالَ أَخْبَرَنَا يُونُسُ، عَنِ الزُّهْرِيِّ، ح وَحَدَّثَنَا بِشْرُ بْنُ مُحَمَّدٍ، قَالَ أَخْبَرَنَا عَبْدُ اللَّهِ، قَالَ أَخْبَرَنَا يُونُسُ، وَمَعْمَرٌ، عَنِ الزُّهْرِيِّ، نَحْوَهُ قَالَ أَخْبَرَنِي عُبَيْدُ اللَّهِ بْنُ عَبْدِ اللَّهِ، عَنِ ابْنِ عَبَّاسٍ، قَالَ كَانَ رَسُولُ اللَّهِ صلى الله عليه وسلم أَجْوَدَ النَّاسِ، وَكَانَ أَجْوَدُ مَا يَكُونُ فِي رَمَضَانَ حِينَ يَلْقَاهُ جِبْرِيلُ، وَكَانَ يَلْقَاهُ فِي كُلِّ لَيْلَةٍ مِنْ رَمَضَانَ فَيُدَارِسُهُ الْقُرْآنَ، فَلَرَسُولُ اللَّهِ صلى الله عليه وسلم أَجْوَدُ بِالْخَيْرِ مِنَ الرِّيحِ الْمُرْسَلَةِ‏.‏</p>",
+        "grades": [
+         {
+          "graded_by": "",
+          "grade": "صحيح"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "total": 7,
+    "limit": 2,
+    "previous": 2,
+    "next": 4
+   }
+  },
+  {
+   "request": "/v1/collections/bukhari/books/1/hadiths?limit=2&page=4",
+   "status": 200,
+   "body": {
+    "data": [
+     {
+      "collection": "bukhari",
+      "bookNumber": "1",
+      "chapterId": "6.00",
+      "hadithNumber": "7",
+      "hadith": [
+       {
+        "lang": "en",
+        "chapterNumber": "6",
+        "chapterTitle": "",
+        "urn": 60,
+        "body": "<p>\n Narrated 'Abdullah bin 'Abbas:\n</p>\n<p>\n Abu Sufyan bin Harb informed me that Heraclius had sent a messenger to\n him while he had been accompanying a caravan from Quraish. They were \n merchants doing business in Sham (Syria, Palestine, Lebanon and \n Jordan), at the time when Allah's Messenger (ﷺ) had truce with Abu Sufyan \n and Quraish infidels. So Abu Sufyan and his companions went to \n Heraclius at Ilya (Jerusalem). Heraclius called them in the court and \n he had all the senior Roman dignitaries around him. He called for his \n translator who, translating Heraclius's question said to them, \"Who \n amongst you is closely related to that man who claims to be a \n Prophet?\" Abu Sufyan replied, \"I am the nearest relative to him \n (amongst the group).\"\n</p>\n<p>\n Heraclius said, \"Bring him (Abu Sufyan) close to me and make his \n companions stand behind him.\" Abu Sufyan added, Heraclius told his \n translator to tell my companions that he wanted to put some questions \n to me regarding that man (The Prophet) and that if I told a lie they \n (my companions) should contradict me.\" Abu Sufyan added, \"By Allah! \n Had I not been afraid of my companions labeling me a liar, I would not\n have spoken the truth about the Prophet. The first question he asked \n me about him was:\n</p>\n<p>\n 'What is his family status amongst you?' \n</p>\n<p>\n I replied, 'He belongs to a good (noble) family amongst us.' \n</p>\n<p>\n Heraclius further asked, 'Has anybody amongst you ever claimed the \n same (i.e. to be a Prophet) before him?'\n</p>\n<p>\n I replied, 'No.'\n</p>\n<p>\n He said, 'Was anybody amongst his ancestors a king?'\n</p>\n<p>\n I replied, 'No.'\n</p>\n<p>\n Heraclius asked, 'Do the nobles or the poor follow him?'\n</p>\n<p>\n I replied, 'It is the poor who follow him.'\n</p>\n<p>\n He said, 'Are his followers increasing decreasing (day by day)?'\n</p>\n<p>\n I replied, 'They are increasing.'\n</p>\n<p>\n He then asked, 'Does anybody amongst those who embrace his religion \n become displeased and renounce the religion afterwards?'\n</p>\n<p>\n I replied, 'No.'\n</p>\n<p>\n Heraclius said, 'Have you ever accused him of telling lies before his \n claim (to be a Prophet)?'\n</p>\n<p>\n I replied, 'No. '\n</p>\n<p>\n Heraclius said, 'Does he break his promises?'\n</p>\n<p>\n I replied, 'No. We are at truce with him but we do not know what he \n will do in it.' I could not find opportunity to say anything against \n him except that.\n</p>\n<p>\n Heraclius asked, 'Have you ever had a war with him?'\n</p>\n<p>\n I replied, 'Yes.'\n</p>\n<p>\n Then he said, 'What was the outcome of the battles?'\n</p>\n<p>\n I replied, 'Sometimes he was victorious and sometimes we.'\n</p>\n<p>\n Heraclius said, 'What does he order you to do?'\n</p>\n<p>\n I said, 'He tells us to worship Allah and Allah alone and not to \n worship anything along with Him, and to renounce all that our \n ancestors had said. He orders us to pray, to speak the truth, to be \n chaste and to keep good relations with our Kith and kin.'\n</p>\n<p>\n Heraclius asked the translator to convey to me the following, I asked \n you about his family and your reply was that he belonged to a very \n noble family. In fact all the Apostles come from noble families \n amongst their respective peoples. I questioned you whether anybody \n else amongst you claimed such a thing, your reply was in the negative.\n If the answer had been in the affirmative, I would have thought that \n this man was following the previous man's statement. Then I asked you \n whether anyone of his ancestors was a king. Your reply was in the \n negative, and if it had been in the affirmative, I would have thought \n that this man wanted to take back his ancestral kingdom.\n</p>\n<p>\n I further asked whether he was ever accused of telling lies before he \n said what he said, and your reply was in the negative. So I wondered \n how a person who does not tell a lie about others could ever tell a \n lie about Allah. I, then asked you whether the rich people followed \n him or the poor. You replied that it was the poor who followed him. \n And in fact all the Apostle have been followed by this very class of \n people. Then I asked you whether his followers were increasing or \n decreasing. You replied that they were increasing, and in fact this is\n the way of true faith, till it is complete in all respects. I further \n asked you whether there was anybody, who, after embracing his \n religion, became displeased and discarded his religion. Your reply was\n in the negative, and in fact this is (the sign of) true faith, when \n its delight enters the hearts and mixes with them completely. I asked \n you whether he had ever betrayed. You replied in the negative and \n likewise the Apostles never betray. Then I asked you what he ordered \n you to do. You replied that he ordered you to worship Allah and Allah \n alone and not to worship any thing along with Him and forbade you to \n worship idols and ordered you to pray, to speak the truth and to be \n chaste. If what you have said is true, he will very soon occupy this \n place underneath my feet and I knew it (from the scriptures) that he \n was going to appear but I did not know that he would be from you, and \n if I could reach him definitely, I would go immediately to meet him \n and if I were with him, I would certainly wash his feet.' Heraclius \n then asked for the letter addressed by Allah's Messenger\n</p>\n<p>\n which was delivered by Dihya to the Governor of Busra, who forwarded \n it to Heraclius to read. The contents of the letter were as follows: \n \"In the name of Allah the Beneficent, the Merciful (This letter is) \n from Muhammad the slave of Allah and His Apostle to Heraclius the \n ruler of Byzantine. Peace be upon him, who follows the right path. \n Furthermore I invite you to Islam, and if you become a Muslim you will\n be safe, and Allah will double your reward, and if you reject this \n invitation of Islam you will be committing a sin of\n Arisiyin (tillers, farmers i.e. your people). And (Allah's Statement:)\n</p>\n<p>\n 'O people of the scripture! Come to a word common to you and us that \n we worship none but Allah and that we associate nothing in worship \n with Him, and that none of us shall take others as Lords beside Allah.\n Then, if they turn away, say: Bear witness that we are Muslims (those \n who have surrendered to Allah).' (3:64).\n</p>\n<p>\n Abu Sufyan then added, \"When Heraclius had finished his speech and had\n read the letter, there was a great hue and cry in the Royal Court. So \n we were turned out of the court. I told my companions that the \n question of Ibn-Abi-Kabsha) (the Prophet (ﷺ) Muhammad) has become so \n prominent that even the King of Bani Al-Asfar (Byzantine) is afraid of\n him. Then I started to become sure that he (the Prophet) would be the \n conqueror in the near future till I embraced Islam (i.e. Allah guided \n me to it).\"\n</p>\n<p>\n The sub narrator adds, \"Ibn An-Natur was the Governor of llya' \n (Jerusalem) and Heraclius was the head of the Christians of Sham. Ibn \n An-Natur narrates that once while Heraclius was visiting ilya' \n (Jerusalem), he got up in the morning with a sad mood. Some of his \n priests asked him why he was in that mood? Heraclius was a foreteller \n and an astrologer. He replied, 'At night when I looked at the stars, I\n saw that the leader of those who practice circumcision had appeared \n (become the conqueror). Who are they who practice circumcision?' The \n people replied, 'Except the Jews nobody practices circumcision, so you\n should not be afraid of them (Jews).\n</p>\n<p>\n 'Just Issue orders to kill every Jew present in the country.'\n</p>\n<p>\n While they were discussing it, a messenger sent by the king of Ghassan\n to convey the news of Allah's Messenger (ﷺ) to Heraclius was brought in. \n Having heard the news, he (Heraclius) ordered the people to go and see\n whether the messenger of Ghassan was circumcised. The people, after \n seeing him, told Heraclius that he was circumcised. Heraclius then \n asked him about the Arabs. The messenger replied, 'Arabs also practice\n circumcision.'\n</p>\n<p>\n (After hearing that) Heraclius remarked that sovereignty of the 'Arabs\n had appeared. Heraclius then wrote a letter to his friend in Rome who \n was as good as Heraclius in knowledge. Heraclius then left for Homs. \n (a town in Syrian and stayed there till he received the reply of his \n letter from his friend who agreed with him in his opinion about the \n emergence of the Prophet (ﷺ) and the fact that he was a Prophet. On that \n Heraclius invited all the heads of the Byzantines to assemble in his \n palace at Homs. When they assembled, he ordered that all the doors of \n his palace be closed. Then he came out and said, 'O Byzantines! If \n success is your desire and if you seek right guidance and want your \n empire to remain then give a pledge of allegiance to this Prophet \n (i.e. embrace Islam).'\n</p>\n<p>\n (On hearing the views of Heraclius) the people ran towards the gates \n of the palace like onagers but found the doors closed. Heraclius \n realized their hatred towards Islam and when he lost the hope of their\n embracing Islam, he ordered that they should be brought back in \n audience.\n</p>\n<p>\n (When they returned) he said, 'What already said was just to test the \n strength of your conviction and I have seen it.' The people prostrated\n before him and became pleased with him, and this was the end of \n Heraclius's story (in connection with his faith).\n</p>",
+        "grades": [
+         {
+          "graded_by": null,
+          "grade": "Sahih"
+         }
+        ]
+       },
+       {
+        "lang": "ar",
+        "chapterNumber": "6",
+        "chapterTitle": "باب",
+        "urn": 100070,
+        "body": "<p>حَدَّثَنَا أَبُو الْيَمَانِ الْحَكَمُ بْنُ نَافِعٍ، قَالَ أَخْبَرَنَا شُعَيْبٌ، عَنِ الزُّهْرِيِّ، قَالَ أَخْبَرَنِي عُبَيْدُ اللَّهِ بْنُ عَبْدِ اللَّهِ بْنِ عُتْبَةَ بْنِ مَسْعُودٍ، أَنَّ عَبْدَ اللَّهِ بْنَ عَبَّاسٍ، أَخْبَرَهُ أَنَّ أَبَا سُفْيَانَ بْنَ حَرْبٍ أَخْبَرَهُ أَنَّ هِرَقْلَ أَرْسَلَ إِلَيْهِ فِي رَكْبٍ مِنْ قُرَيْشٍ ـ وَكَانُوا تُجَّارًا بِالشَّأْمِ ـ فِي الْمُدَّةِ الَّتِي كَانَ رَسُولُ اللَّهِ صلى الله عليه وسلم مَادَّ فِيهَا أَبَا سُفْيَانَ وَكُفَّارَ قُرَيْشٍ، فَأَتَوْهُ وَهُمْ بِإِيلِيَاءَ فَدَعَاهُمْ فِي مَجْلِسِهِ، وَحَوْلَهُ عُظَمَاءُ الرُّومِ ثُمَّ دَعَاهُمْ وَدَعَا بِتَرْجُمَانِهِ فَقَالَ أَيُّكُمْ أَقْرَبُ نَسَبًا بِهَذَا الرَّجُلِ الَّذِي يَزْعُمُ أَنَّهُ نَبِيٌّ فَقَالَ أَبُو سُفْيَانَ فَقُلْتُ أَنَا أَقْرَبُهُمْ نَسَبًا‏.‏ فَقَالَ أَدْنُوهُ مِنِّي، وَقَرِّبُوا أَصْحَابَهُ، فَاجْعَلُوهُمْ عِنْدَ ظَهْرِهِ‏.‏ ثُمَّ قَالَ لِتَرْجُمَانِهِ قُلْ لَهُمْ إِنِّي سَائِلٌ هَذَا عَنْ هَذَا الرَّجُلِ، فَإِنْ كَذَبَنِي فَكَذِّبُوهُ‏.‏ فَوَاللَّهِ لَوْلاَ الْحَيَاءُ مِنْ أَنْ يَأْثِرُوا عَلَىَّ كَذِبًا لَكَذَبْتُ عَنْهُ، ثُمَّ كَانَ أَوَّلَ مَا سَأَلَنِي عَنْهُ أَنْ قَالَ كَيْفَ نَسَبُهُ فِيكُمْ قُلْتُ هُوَ فِينَا ذُو نَسَبٍ‏.‏ قَالَ فَهَلْ قَالَ هَذَا الْقَوْلَ مِنْكُمْ أَحَدٌ قَطُّ قَبْلَهُ قُلْتُ لاَ‏.‏ قَالَ فَهَلْ كَانَ مِنْ آبَائِهِ مِنْ مَلِكٍ قُلْتُ لاَ‏.‏ قَالَ فَأَشْرَافُ النَّاسِ يَتَّبِعُونَهُ أَمْ ضُعَفَاؤُهُمْ فَقُلْتُ بَلْ ضُعَفَاؤُهُمْ‏.‏ قَالَ أَيَزِيدُونَ أَمْ يَنْقُصُونَ قُلْتُ بَلْ يَزِيدُونَ‏.‏ قَالَ فَهَلْ يَرْتَدُّ أَحَدٌ مِنْهُمْ سَخْطَةً لِدِينِهِ بَعْدَ أَنْ يَدْخُلَ فِيهِ قُلْتُ لاَ‏.‏ قَالَ فَهَلْ كُنْتُمْ تَتَّهِمُونَهُ بِالْكَذِبِ قَبْلَ أَنْ يَقُولَ مَا قَالَ قُلْتُ لاَ‏.‏ قَالَ فَهَلْ يَغْدِرُ قُلْتُ لاَ، وَنَحْنُ مِنْهُ فِي مُدَّةٍ لاَ نَدْرِي مَا هُوَ فَاعِلٌ فِيهَا‏.‏ قَالَ وَلَمْ تُمْكِنِّي كَلِمَةٌ أُدْخِلُ فِيهَا شَيْئًا غَيْرُ هَذِهِ الْكَلِمَةِ‏.‏ قَالَ فَهَلْ قَاتَلْتُمُوهُ قُلْتُ نَعَمْ‏.‏ قَالَ فَكَيْفَ كَانَ قِتَالُكُمْ إِيَّاهُ قُلْتُ الْحَرْبُ بَيْنَنَا وَبَيْنَهُ سِجَالٌ، يَنَالُ مِنَّا وَنَنَالُ مِنْهُ‏.‏ قَالَ مَاذَا يَأْمُرُكُمْ قُلْتُ يَقُولُ اعْبُدُوا اللَّهَ وَحْدَهُ، وَلاَ تُشْرِكُوا بِهِ شَيْئًا، وَاتْرُكُوا مَا يَقُولُ آبَاؤُكُمْ، وَيَأْمُرُنَا بِالصَّلاَةِ وَالصِّدْقِ وَالْعَفَافِ وَالصِّلَةِ‏.‏ فَقَالَ لِلتَّرْجُمَانِ قُلْ لَهُ سَأَلْتُكَ عَنْ نَسَبِهِ، فَذَكَرْتَ أَنَّهُ فِيكُمْ ذُو نَسَبٍ، فَكَذَلِكَ الرُّسُلُ تُبْعَثُ فِي نَسَبِ قَوْمِهَا، وَسَأَلْتُكَ هَلْ قَالَ أَحَدٌ مِنْكُمْ هَذَا الْقَوْلَ فَذَكَرْتَ أَنْ لاَ، فَقُلْتُ لَوْ كَانَ أَحَدٌ قَالَ هَذَا الْقَوْلَ قَبْلَهُ لَقُلْتُ رَجُلٌ يَأْتَسِي بِقَوْلٍ قِيلَ قَبْلَهُ، وَسَأَلْتُكَ هَلْ كَانَ مِنْ آبَائِهِ مِنْ مَلِكٍ فَذَكَرْتَ أَنْ لاَ، قُلْتُ فَلَوْ كَانَ مِنْ آبَائِهِ مِنْ مَلِكٍ قُلْتُ رَجُلٌ يَطْلُبُ مُلْكَ أَبِيهِ، وَسَأَلْتُكَ هَلْ كُنْتُمْ تَتَّهِمُونَهُ بِالْكَذِبِ قَبْلَ أَنْ يَقُولَ مَا قَالَ فَذَكَرْتَ أَنْ لاَ، فَقَدْ أَعْرِفُ أَنَّهُ لَمْ يَكُنْ لِيَذَرَ الْكَذِبَ عَلَى النَّاسِ وَيَكْذِبَ عَلَى اللَّهِ، وَسَأَلْتُكَ أَشْرَافُ النَّاسِ اتَّبَعُوهُ أَمْ ضُعَفَاؤُهُمْ فَذَكَرْتَ أَنَّ ضُعَفَاءَهُمُ اتَّبَعُوهُ، وَهُمْ أَتْبَاعُ الرُّسُلِ، وَسَأَلْتُكَ أَيَزِيدُونَ أَمْ يَنْقُصُونَ فَذَكَرْتَ أَنَّهُمْ يَزِيدُونَ، وَكَذَلِكَ أَمْرُ الإِيمَانِ حَتَّى يَتِمَّ، وَسَأَلْتُكَ أَيَرْتَدُّ أَحَدٌ سَخْطَةً لِدِينِهِ بَعْدَ أَنْ يَدْخُلَ فِيهِ فَذَكَرْتَ أَنْ لاَ، وَكَذَلِكَ الإِيمَانُ حِينَ تُخَالِطُ بَشَاشَتُهُ الْقُلُوبَ، وَسَأَلْتُكَ هَلْ يَغْدِرُ فَذَكَرْتَ أَنْ لاَ، وَكَذَلِكَ الرُّسُلُ لاَ تَغْدِرُ، وَسَأَلْتُكَ بِمَا يَأْمُرُكُمْ، فَذَكَرْتَ أَنَّهُ يَأْمُرُكُمْ أَنْ تَعْبُدُوا اللَّهَ، وَلاَ تُشْرِكُوا بِهِ شَيْئًا، وَيَنْهَاكُمْ عَنْ عِبَادَةِ الأَوْثَانِ، وَيَأْمُرُكُمْ بِالصَّلاَةِ وَالصِّدْقِ وَالْعَفَافِ‏.‏ فَإِنْ كَانَ مَا تَقُولُ حَقًّا فَسَيَمْلِكُ مَوْضِعَ قَدَمَىَّ هَاتَيْنِ، وَقَدْ كُنْتُ أَعْلَمُ أَنَّهُ خَارِجٌ، لَمْ أَكُنْ أَظُنُّ أَنَّهُ مِنْكُمْ، فَلَوْ أَنِّي أَعْلَمُ أَنِّي أَخْلُصُ إِلَيْهِ لَتَجَشَّمْتُ لِقَاءَهُ، وَلَوْ كُنْتُ عِنْدَهُ لَغَسَلْتُ عَنْ قَدَمِهِ‏.‏ ثُمَّ دَعَا بِكِتَابِ رَسُولِ اللَّهِ صلى الله عليه وسلم الَّذِي بَعَثَ بِهِ دِحْيَةُ إِلَى عَظِيمِ بُصْرَى، فَدَفَعَهُ إِلَى هِرَقْلَ فَقَرَأَهُ فَإِذَا فِيهِ بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ‏.‏ مِنْ مُحَمَّدٍ عَبْدِ اللَّهِ وَرَسُولِهِ إِلَى هِرَقْلَ عَظِيمِ الرُّومِ‏.‏ سَلاَمٌ عَلَى مَنِ اتَّبَعَ الْهُدَى، أَمَّا بَعْدُ فَإِنِّي أَدْعُوكَ بِدِعَايَةِ الإِسْلاَمِ، أَسْلِمْ تَسْلَمْ، يُؤْتِكَ اللَّهُ أَجْرَكَ مَرَّتَيْنِ، فَإِنْ تَوَلَّيْتَ فَإِنَّ عَلَيْكَ إِثْمَ الأَرِيسِيِّينَ وَ‏{‏يَا أَهْلَ الْكِتَابِ تَعَالَوْا إِلَى كَلِمَةٍ سَوَاءٍ بَيْنَنَا وَبَيْنَكُمْ أَنْ لاَ نَعْبُدَ إِلاَّ اللَّهَ وَلاَ نُشْرِكَ بِهِ شَيْئًا وَلاَ يَتَّخِذَ بَعْضُنَا بَعْضًا أَرْبَابًا مِنْ دُونِ اللَّهِ فَإِنْ تَوَلَّوْا فَقُولُوا اشْهَدُوا بِأَنَّا مُسْلِمُونَ‏}‏ قَالَ أَبُو سُفْيَانَ فَلَمَّا قَالَ مَا قَالَ، وَفَرَغَ مِنْ قِرَاءَةِ الْكِتَابِ كَثُرَ عِنْدَهُ الصَّخَبُ، وَارْتَفَعَتِ الأَصْوَاتُ وَأُخْرِجْنَا، فَقُلْتُ لأَصْحَابِي حِينَ أُخْرِجْنَا لَقَدْ أَمِرَ أَمْرُ ابْنِ أَبِي كَبْشَةَ، إِنَّهُ يَخَافُهُ مَلِكُ بَنِي الأَصْفَرِ‏.‏ فَمَا زِلْتُ مُوقِنًا أَنَّهُ سَيَظْهَرُ حَتَّى أَدْخَلَ اللَّهُ عَلَىَّ الإِسْلاَمَ‏.‏ وَكَانَ ابْنُ النَّاظُورِ صَاحِبُ إِيلِيَاءَ وَهِرَقْلَ سُقُفًّا عَلَى نَصَارَى الشَّأْمِ، يُحَدِّثُ أَنَّ هِرَقْلَ حِينَ قَدِمَ إِيلِيَاءَ أَصْبَحَ يَوْمًا خَبِيثَ النَّفْسِ، فَقَالَ بَعْضُ بَطَارِقَتِهِ قَدِ اسْتَنْكَرْنَا هَيْئَتَكَ‏.‏ قَالَ ابْنُ النَّاظُورِ وَكَانَ هِرَقْلُ حَزَّاءً يَنْظُرُ فِي النُّجُومِ، فَقَالَ لَهُمْ حِينَ سَأَلُوهُ إِنِّي رَأَيْتُ اللَّيْلَةَ حِينَ نَظَرْتُ فِي النُّجُومِ مَلِكَ الْخِتَانِ قَدْ ظَهَرَ، فَمَنْ يَخْتَتِنُ مِنْ هَذِهِ الأُمَّةِ قَالُوا لَيْسَ يَخْتَتِنُ إِلاَّ الْيَهُودُ فَلاَ يُهِمَّنَّكَ شَأْنُهُمْ وَاكْتُبْ إِلَى مَدَايِنِ مُلْكِكَ، فَيَقْتُلُوا مَنْ فِيهِمْ مِنَ الْيَهُودِ‏.‏ فَبَيْنَمَا هُمْ عَلَى أَمْرِهِمْ أُتِيَ هِرَقْلُ بِرَجُلٍ أَرْسَلَ بِهِ مَلِكُ غَسَّانَ، يُخْبِرُ عَنْ خَبَرِ رَسُولِ اللَّهِ صلى الله عليه وسلم فَلَمَّا اسْتَخْبَرَهُ هِرَقْلُ قَالَ اذْهَبُوا فَانْظُرُوا أَمُخْتَتِنٌ هُوَ أَمْ لاَ‏.‏ فَنَظَرُوا إِلَيْهِ، فَحَدَّثُوهُ أَنَّهُ مُخْتَتِنٌ، وَسَأَلَهُ عَنِ الْعَرَبِ فَقَالَ هُمْ يَخْتَتِنُونَ‏.‏ فَقَالَ هِرَقْلُ هَذَا مَلِكُ هَذِهِ الأُمَّةِ قَدْ ظَهَرَ‏.‏ ثُمَّ كَتَبَ هِرَقْلُ إِلَى صَاحِبٍ لَهُ بِرُومِيَةَ، وَكَانَ نَظِيرَهُ فِي الْعِلْمِ، وَسَارَ هِرَقْلُ إِلَى حِمْصَ، فَلَمْ يَرِمْ حِمْصَ حَتَّى أَتَاهُ كِتَابٌ مِنْ صَاحِبِهِ يُوَافِقُ رَأْىَ هِرَقْلَ عَلَى خُرُوجِ النَّبِيِّ صلى الله عليه وسلم وَأَنَّهُ نَبِيٌّ، فَأَذِنَ هِرَقْلُ لِعُظَمَاءِ الرُّومِ فِي دَسْكَرَةٍ لَهُ بِحِمْصَ ثُمَّ أَمَرَ بِأَبْوَابِهَا فَغُلِّقَتْ، ثُمَّ اطَّلَعَ فَقَالَ يَا مَعْشَرَ الرُّومِ، هَلْ لَكُمْ فِي الْفَلاَحِ وَالرُّشْدِ وَأَنْ يَثْبُتَ مُلْكُكُمْ فَتُبَايِعُوا هَذَا النَّبِيَّ، فَحَاصُوا حَيْصَةَ حُمُرِ الْوَحْشِ إِلَى الأَبْوَابِ، فَوَجَدُوهَا قَدْ غُلِّقَتْ، فَلَمَّا رَأَى هِرَقْلُ نَفْرَتَهُمْ، وَأَيِسَ مِنَ الإِيمَانِ قَالَ رُدُّوهُمْ عَلَىَّ‏.‏ وَقَالَ إِنِّي قُلْتُ مَقَالَتِي آنِفًا أَخْتَبِرُ بِهَا شِدَّتَكُمْ عَلَى دِينِكُمْ، فَقَدْ رَأَيْتُ‏.‏ فَسَجَدُوا لَهُ وَرَضُوا عَنْهُ، فَكَانَ ذَلِكَ آخِرَ شَأْنِ هِرَقْلَ‏.‏ رَوَاهُ صَالِحُ بْنُ كَيْسَانَ وَيُونُسُ وَمَعْمَرٌ عَنِ الزُّهْرِيِّ‏.‏</p>",
+        "grades": [
+         {
+          "graded_by": "",
+          "grade": "صحيح"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "total": 7,
+    "limit": 2,
+    "previous": 3,
+    "next": null
+   }
+  },
+  {
+   "request": "/v1/collections/muslim/books/introduction/hadiths?limit=2&page=1",
+   "status": 200,
+   "body": {
+    "data": [
+     {
+      "collection": "muslim",
+      "bookNumber": "introduction",
+      "chapterId": "2.00",
+      "hadithNumber": "1",
+      "hadith": [
+       {
+        "lang": "en",
+        "chapterNumber": "2",
+        "chapterTitle": "Warning about Lying Upon the Messenger of Allah (ﷺ) [peace and blessings of Allah upon him]",
+        "urn": 280020,
+        "body": "<p>Abū Bakr ibn Abī Shaybah narrated to us that Ghundar narrated to us, on authority of Shu’bah; and Muhammad bin ul-Muthannā and Ibn Bashār both narrated to us, they said: Muhammad bin Ja’far narrated to us, Shu’bah narrated to us, on authority of Mansūr, on authority of Rab’iy ibn Hirāsh, that he heard Alī, may Allah be pleased with him, giving a Khutbah and he said that the Messenger of Allah, peace and blessings of Allah upon him, said: ‘Do not lie upon me; indeed whoever lies upon me will enter the Fire’.</p>",
+        "grades": [
+         {
+          "graded_by": null,
+          "grade": "Sahih"
+         }
+        ]
+       },
+       {
+        "lang": "ar",
+        "chapterNumber": "2",
+        "chapterTitle": "باب فِي التَّحْذِيرِ مِنَ الْكَذِبِ عَلَى رَسُولِ اللَّهِ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ",
+        "urn": 380020,
+        "body": "<p>وَحَدَّثَنَا أَبُو بَكْرِ بْنُ أَبِي شَيْبَةَ، حَدَّثَنَا غُنْدَرٌ، عَنْ شُعْبَةَ، ح وَحَدَّثَنَا مُحَمَّدُ بْنُ الْمُثَنَّى، وَابْنُ، بَشَّارٍ قَالاَ حَدَّثَنَا مُحَمَّدُ بْنُ جَعْفَرٍ، حَدَّثَنَا شُعْبَةُ، عَنْ مَنْصُورٍ، عَنْ رِبْعِيِّ بْنِ حِرَاشٍ، أَنَّهُ سَمِعَ عَلِيًّا، - رضى الله عنه - يَخْطُبُ قَالَ قَالَ رَسُولُ اللَّهِ صلى الله عليه وسلم ‏\"‏ لاَ تَكْذِبُوا عَلَىَّ فَإِنَّهُ مَنْ يَكْذِبْ عَلَىَّ يَلِجِ النَّارَ ‏\"‏ ‏.‏</p>",
+        "grades": [
+         {
+          "graded_by": "",
+          "grade": "صحيح"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "collection": "muslim",
+      "bookNumber": "introduction",
+      "chapterId": "2.00",
+      "hadithNumber": "2",
+      "hadith": [
+       {
+        "lang": "en",
+        "chapterNumber": "2",
+        "chapterTitle": "Warning about Lying Upon the Messenger of Allah (ﷺ) [peace and blessings of Allah upon him]",
+        "urn": 280030,
+        "body": "<p>Zuhayr bin Harb narrated to me, Ismā’īl, rather, Ibn Ulayyah narrated to us, on authority of Abd il-Azīz ibn Suhayb, on authority of Anas bin Mālik, that he said: ‘Indeed what prevents me from relating to you a great number of Ḥadīth is that the Messenger of Allah, peace and blessings of Allah upon him, said: ‘Whoever intends to lie upon me, then let him take his seat in the Fire.’</p>",
+        "grades": [
+         {
+          "graded_by": null,
+          "grade": "Sahih"
+         }
+        ]
+       },
+       {
+        "lang": "ar",
+        "chapterNumber": "2",
+        "chapterTitle": "باب فِي التَّحْذِيرِ مِنَ الْكَذِبِ عَلَى رَسُولِ اللَّهِ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ",
+        "urn": 380030,
+        "body": "<p>وَحَدَّثَنِي زُهَيْرُ بْنُ حَرْبٍ، حَدَّثَنَا إِسْمَاعِيلُ، - يَعْنِي ابْنَ عُلَيَّةَ - عَنْ عَبْدِ الْعَزِيزِ بْنِ صُهَيْبٍ، عَنْ أَنَسِ بْنِ مَالِكٍ، أَنَّهُ قَالَ إِنَّهُ لَيَمْنَعُنِي أَنْ أُحَدِّثَكُمْ حَدِيثًا كَثِيرًا أَنَّ رَسُولَ اللَّهِ صلى الله عليه وسلم قَالَ ‏\"‏ مَنْ تَعَمَّدَ عَلَىَّ كَذِبًا فَلْيَتَبَوَّأْ مَقْعَدَهُ مِنَ النَّارِ ‏\"‏ ‏.‏</p>",
+        "grades": [
+         {
+          "graded_by": "",
+          "grade": "صحيح"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "total": 91,
+    "limit": 2,
+    "previous": null,
+    "next": 2
+   }
+  },
+  {
+   "request": "/v1/collections/muslim/books/1/hadiths?limit=2&page=1",
+   "status": 200,
+   "body": {
+    "data": [
+     {
+      "collection": "muslim",
+      "bookNumber": "1",
+      "chapterId": "1.10",
+      "hadithNumber": "8 a",
+      "hadith": [
+       {
+        "lang": "en",
+        "chapterNumber": "1",
+        "chapterTitle": "Explaining Al-Iman (Faith), Al-Islam, and Al-Ihsan, and The Obligations of Al-Iman With Affirmation of The Qadar of Allah, Glorious And Most High is He. And Explaining The Evidence For Declaring One's Innocence Of One Who Does Not Believe In Al-Qadar, And Having A Harsh View Of His Case",
+        "urn": 200010,
+        "body": "<p>\nIt is narrated on the authority of Yahya b. Ya'mur that the first man who discussed <i>qadr</i> (Divine Decree) in Basra was Ma'bad al-Juhani. I along with Humaid b. 'Abdur-Rahman Himyari set out for pilgrimage or for 'Umrah and said: Should it so happen that we come into contact with one of the Companions of the Messenger of Allah (peace be upon him) we shall ask him about what is talked about <i>taqdir</i> (Divine Decree). Accidentally we came across Abdullah ibn Umar ibn al-Khattab, while he was entering the mosque. My companion and I surrounded him. One of us (stood) on his right and the other stood on his left. I expected that my companion would authorize me to speak. I therefore said: Abu Abdur Rahman! There have appeared some people in our land who recite the Qur'an and pursue knowledge. And then after talking about their affairs, added: They (such people) claim that there is no such thing as Divine Decree and events are not predestined. He (Abdullah ibn Umar) said: When you happen to meet such people tell them that I have nothing to do with them and they have nothing to do with me. And verily they are in no way responsible for my (belief). Abdullah ibn Umar swore by Him (the Lord) (and said): If any one of them (who does not believe in the Divine Decree) had with him gold equal to the bulk of (the mountain) Uhud and spent it (in the way of Allah), Allah would not accept it unless he affirmed his faith in Divine Decree. He further said: My father, Umar ibn al-Khattab, told me: One day we were sitting in the company of Allah's Messenger (peace be upon him) when there appeared before us a man dressed in pure white clothes, his hair extraordinarily black. There were no signs of travel on him. None amongst us recognized him. At last he sat with the Apostle (peace be upon him) He knelt before him placed his palms on his thighs and said: Muhammad, inform me about al-Islam. The Messenger of Allah (peace be upon him) said: Al-Islam implies that you testify that there is no god but Allah and that Muhammad is the messenger of Allah, and you establish prayer, pay Zakat, observe the fast of Ramadan, and perform pilgrimage to the (House) if you are solvent enough (to bear the expense of) the journey. He (the inquirer) said: You have told the truth. He (Umar ibn al-Khattab) said: It amazed us that he would put the question and then he would himself verify the truth. He (the inquirer) said: Inform me about Iman (faith). He (the Holy Prophet) replied: That you affirm your faith in Allah, in His angels, in His Books, in His Apostles, in the Day of Judgment, and you affirm your faith in the Divine Decree about good and evil. He (the inquirer) said: You have told the truth. He (the inquirer) again said: Inform me about al-Ihsan (performance of good deeds). He (the Holy Prophet) said: That you worship Allah as if you are seeing Him, for though you don't see Him, He, verily, sees you. He (the enquirer) again said: Inform me about the hour (of the Doom). He (the Holy Prophet) remarked: One who is asked knows no more than the one who is inquiring (about it). He (the inquirer) said: Tell me some of its indications. He (the Holy Prophet) said: That the slave-girl will give birth to her mistress and master, that you will find barefooted, destitute goat-herds vying with one another in the construction of magnificent buildings. He (the narrator, Umar ibn al-Khattab) said: Then he (the inquirer) went on his way but I stayed with him (the Holy Prophet) for a long while. He then, said to me: Umar, do you know who this inquirer was? I replied: Allah and His Apostle knows best. He (the Holy Prophet) remarked: He was Gabriel (the angel). He came to you in order to instruct you in matters of religion.</p>",
+        "grades": [
+         {
+          "graded_by": null,
+          "grade": "Sahih"
+         }
+        ]
+       },
+       {
+        "lang": "ar",
+        "chapterNumber": "1",
+        "chapterTitle": "باب بيان الإيمان والإسلام والإحسان ووجوب الإيمان بإثبات قدر الله سبحانه وتعالى وبيان الدليل على التبري ممن لا يؤمن بالقدر وإغلاظ القول في حقه",
+        "urn": 301020,
+        "body": "<p>حَدَّثَنِي أَبُو خَيْثَمَةَ، زُهَيْرُ بْنُ حَرْبٍ حَدَّثَنَا وَكِيعٌ، عَنْ كَهْمَسٍ، عَنْ عَبْدِ اللَّهِ بْنِ بُرَيْدَةَ، عَنْ يَحْيَى بْنِ يَعْمَرَ، ح وَحَدَّثَنَا عُبَيْدُ اللَّهِ بْنُ مُعَاذٍ الْعَنْبَرِيُّ، - وَهَذَا حَدِيثُهُ - حَدَّثَنَا أَبِي، حَدَّثَنَا كَهْمَسٌ، عَنِ ابْنِ بُرَيْدَةَ، عَنْ يَحْيَى بْنِ يَعْمَرَ، قَالَ كَانَ أَوَّلَ مَنْ قَالَ فِي الْقَدَرِ بِالْبَصْرَةِ مَعْبَدٌ الْجُهَنِيُّ فَانْطَلَقْتُ أَنَا وَحُمَيْدُ بْنُ عَبْدِ الرَّحْمَنِ الْحِمْيَرِيُّ حَاجَّيْنِ أَوْ مُعْتَمِرَيْنِ فَقُلْنَا لَوْ لَقِينَا أَحَدًا مِنْ أَصْحَابِ رَسُولِ اللَّهِ صلى الله عليه وسلم فَسَأَلْنَاهُ عَمَّا يَقُولُ هَؤُلاَءِ فِي الْقَدَرِ فَوُفِّقَ لَنَا عَبْدُ اللَّهِ بْنُ عُمَرَ بْنِ الْخَطَّابِ دَاخِلاً الْمَسْجِدَ فَاكْتَنَفْتُهُ أَنَا وَصَاحِبِي أَحَدُنَا عَنْ يَمِينِهِ وَالآخَرُ عَنْ شِمَالِهِ فَظَنَنْتُ أَنَّ صَاحِبِي سَيَكِلُ الْكَلاَمَ إِلَىَّ فَقُلْتُ أَبَا عَبْدِ الرَّحْمَنِ إِنَّهُ قَدْ ظَهَرَ قِبَلَنَا نَاسٌ يَقْرَءُونَ الْقُرْآنَ وَيَتَقَفَّرُونَ الْعِلْمَ - وَذَكَرَ مِنْ شَأْنِهِمْ - وَأَنَّهُمْ يَزْعُمُونَ أَنْ لاَ قَدَرَ وَأَنَّ الأَمْرَ أُنُفٌ ‏.‏ قَالَ فَإِذَا لَقِيتَ أُولَئِكَ فَأَخْبِرْهُمْ أَنِّي بَرِيءٌ مِنْهُمْ وَأَنَّهُمْ بُرَآءُ مِنِّي وَالَّذِي يَحْلِفُ بِهِ عَبْدُ اللَّهِ بْنُ عُمَرَ لَوْ أَنَّ لأَحَدِهِمْ مِثْلَ أُحُدٍ ذَهَبًا فَأَنْفَقَهُ مَا قَبِلَ اللَّهُ مِنْهُ حَتَّى يُؤْمِنَ بِالْقَدَرِ ثُمَّ قَالَ حَدَّثَنِي أَبِي عُمَرُ بْنُ الْخَطَّابِ قَالَ بَيْنَمَا نَحْنُ عِنْدَ رَسُولِ اللَّهِ صلى الله عليه وسلم ذَاتَ يَوْمٍ إِذْ طَلَعَ عَلَيْنَا رَجُلٌ شَدِيدُ بَيَاضِ الثِّيَابِ شَدِيدُ سَوَادِ الشَّعَرِ لاَ يُرَى عَلَيْهِ أَثَرُ السَّفَرِ وَلاَ يَعْرِفُهُ مِنَّا أَحَدٌ حَتَّى جَلَسَ إِلَى النَّبِيِّ صلى الله عليه وسلم فَأَسْنَدَ رُكْبَتَيْهِ إِلَى رُكْبَتَيْهِ وَوَضَعَ كَفَّيْهِ عَلَى فَخِذَيْهِ وَقَالَ يَا مُحَمَّدُ أَخْبِرْنِي عَنِ الإِسْلاَمِ ‏.‏ فَقَالَ رَسُولُ اللَّهِ صلى الله عليه وسلم ‏\"‏ الإِسْلاَمُ أَنْ تَشْهَدَ أَنْ لاَ إِلَهَ إِلاَّ اللَّهُ وَأَنَّ مُحَمَّدًا رَسُولُ اللَّهِ وَتُقِيمَ الصَّلاَةَ وَتُؤْتِيَ الزَّكَاةَ وَتَصُومَ رَمَضَانَ وَتَحُجَّ الْبَيْتَ إِنِ اسْتَطَعْتَ إِلَيْهِ سَبِيلاً ‏.‏ قَالَ صَدَقْتَ ‏.‏ قَالَ فَعَجِبْنَا لَهُ يَسْأَلُهُ وَيُصَدِّقُهُ ‏.‏ قَالَ فَأَخْبِرْنِي عَنِ الإِيمَانِ ‏.‏ قَالَ ‏\"‏ أَنْ تُؤْمِنَ بِاللَّهِ وَمَلاَئِكَتِهِ وَكُتُبِهِ وَرُسُلِهِ وَالْيَوْمِ الآخِرِ وَتُؤْمِنَ بِالْقَدَرِ خَيْرِهِ وَشَرِّهِ ‏\"‏ ‏.‏ قَالَ صَدَقْتَ ‏.‏ قَالَ فَأَخْبِرْنِي عَنِ الإِحْسَانِ ‏.‏ قَالَ ‏\"‏ أَنْ تَعْبُدَ اللَّهَ كَأَنَّكَ تَرَاهُ فَإِنْ لَمْ تَكُنْ تَرَاهُ فَإِنَّهُ يَرَاكَ ‏\"‏ ‏.‏ قَالَ فَأَخْبِرْنِي عَنِ السَّاعَةِ ‏.‏ قَالَ ‏\"‏ مَا الْمَسْئُولُ عَنْهَا بِأَعْلَمَ مِنَ السَّائِلِ ‏\"‏ ‏.‏ قَالَ فَأَخْبِرْنِي عَنْ أَمَارَتِهَا ‏.‏ قَالَ ‏\"‏ أَنْ تَلِدَ الأَمَةُ رَبَّتَهَا وَأَنْ تَرَى الْحُفَاةَ الْعُرَاةَ الْعَالَةَ رِعَاءَ الشَّاءِ يَتَطَاوَلُونَ فِي الْبُنْيَانِ ‏\"‏ ‏.‏ قَالَ ثُمَّ انْطَلَقَ فَلَبِثْتُ مَلِيًّا ثُمَّ قَالَ لِي ‏\"‏ يَا عُمَرُ أَتَدْرِي مَنِ السَّائِلُ ‏\"‏ ‏.‏ قُلْتُ اللَّهُ وَرَسُولُهُ أَعْلَمُ ‏.‏ قَالَ ‏\"‏ فَإِنَّهُ جِبْرِيلُ أَتَاكُمْ يُعَلِّمُكُمْ دِينَكُمْ ‏\"‏ ‏.‏</p>",
+        "grades": [
+         {
+          "graded_by": "",
+          "grade": "صحيح"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "collection": "muslim",
+      "bookNumber": "1",
+      "chapterId": "1.10",
+      "hadithNumber": "8 b",
+      "hadith": [
+       {
+        "lang": "en",
+        "chapterNumber": "1",
+        "chapterTitle": "Explaining Al-Iman (Faith), Al-Islam, and Al-Ihsan, and The Obligations of Al-Iman With Affirmation of The Qadar of Allah, Glorious And Most High is He. And Explaining The Evidence For Declaring One's Innocence Of One Who Does Not Believe In Al-Qadar, And Having A Harsh View Of His Case",
+        "urn": 200020,
+        "body": "<p>\nIt is narrated on the authority of Yahya b. Ya'mur that when Ma'bad discussed the problem pertaining to Divine Decree, we refuted that. He (the narrator) said: I and Humaid b. Abdur-Rahman Himyari argued. And they carried on the conversation about the purport of the hadith related by Kahmas and its chain of transmission too, and there is some variation of words.</p>",
+        "grades": [
+         {
+          "graded_by": null,
+          "grade": "Sahih"
+         }
+        ]
+       },
+       {
+        "lang": "ar",
+        "chapterNumber": "1",
+        "chapterTitle": "باب بيان الإيمان والإسلام والإحسان ووجوب الإيمان بإثبات قدر الله سبحانه وتعالى وبيان الدليل على التبري ممن لا يؤمن بالقدر وإغلاظ القول في حقه",
+        "urn": 301030,
+        "body": "<p>حَدَّثَنِي مُحَمَّدُ بْنُ عُبَيْدٍ الْغُبَرِيُّ، وَأَبُو كَامِلٍ الْجَحْدَرِيُّ وَأَحْمَدُ بْنُ عَبْدَةَ قَالُوا حَدَّثَنَا حَمَّادُ بْنُ زَيْدٍ، عَنْ مَطَرٍ الْوَرَّاقِ، عَنْ عَبْدِ اللَّهِ بْنِ بُرَيْدَةَ، عَنْ يَحْيَى بْنِ يَعْمَرَ، قَالَ لَمَّا تَكَلَّمَ مَعْبَدٌ بِمَا تَكَلَّمَ بِهِ فِي شَأْنِ الْقَدَرِ أَنْكَرْنَا ذَلِكَ ‏.‏ قَالَ فَحَجَجْتُ أَنَا وَحُمَيْدُ بْنُ عَبْدِ الرَّحْمَنِ الْحِمْيَرِيُّ حِجَّةً ‏.‏ وَسَاقُوا الْحَدِيثَ بِمَعْنَى حَدِيثِ كَهْمَسٍ وَإِسْنَادِهِ ‏.‏ وَفِيهِ بَعْضُ زِيَادَةٍ وَنُقْصَانُ أَحْرُفٍ ‏.‏</p>",
+        "grades": [
+         {
+          "graded_by": "",
+          "grade": "صحيح"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "total": 439,
+    "limit": 2,
+    "previous": null,
+    "next": 2
+   }
+  },
+  {
+   "request": "/v1/collections/abudawud/books/1/hadiths?limit=2&page=1",
+   "status": 200,
+   "body": {
+    "data": [
+     {
+      "collection": "abudawud",
+      "bookNumber": "1",
+      "chapterId": "1.00",
+      "hadithNumber": "1",
+      "hadith": [
+       {
+        "lang": "en",
+        "chapterNumber": "1",
+        "chapterTitle": "Seclusion While Relieving Oneself",
+        "urn": 800010,
+        "body": "<p>\nNarrated Mughirah ibn Shu'bah:\n</p>\n\n<p>\nWhen the Prophet (ﷺ) went (outside) to relieve himself, he went to a far-off place.\n</p>",
+        "grades": [
+         {
+          "graded_by": "Al-Albani",
+          "grade": "Hasan Sahih"
+         }
+        ]
+       },
+       {
+        "lang": "ar",
+        "chapterNumber": "1",
+        "chapterTitle": "باب التَّخَلِّي عِنْدَ قَضَاءِ الْحَاجَةِ",
+        "urn": 900010,
+        "body": "<p>حَدَّثَنَا عَبْدُ اللَّهِ بْنُ مَسْلَمَةَ بْنِ قَعْنَبٍ الْقَعْنَبِيُّ، حَدَّثَنَا عَبْدُ الْعَزِيزِ، - يَعْنِي ابْنَ مُحَمَّدٍ - عَنْ مُحَمَّدٍ، - يَعْنِي ابْنَ عَمْرٍو - عَنْ أَبِي سَلَمَةَ، عَنِ الْمُغِيرَةِ بْنِ شُعْبَةَ، أَنَّ النَّبِيَّ صلى الله عليه وسلم كَانَ إِذَا ذَهَبَ الْمَذْهَبَ أَبْعَدَ ‏.‏</p>",
+        "grades": [
+         {
+          "graded_by": "الألباني",
+          "grade": "حسن صحيح"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "collection": "abudawud",
+      "bookNumber": "1",
+      "chapterId": "1.00",
+      "hadithNumber": "2",
+      "hadith": [
+       {
+        "lang": "en",
+        "chapterNumber": "1",
+        "chapterTitle": "Seclusion While Relieving Oneself",
+        "urn": 800020,
+        "body": "<p>\nNarrated Jabir ibn Abdullah:\n</p>\n\n<p>\nWhen the Prophet (ﷺ) felt the need of relieving himself, he went far off where no one could see him.\n</p>",
+        "grades": [
+         {
+          "graded_by": "Al-Albani",
+          "grade": "Sahih"
+         }
+        ]
+       },
+       {
+        "lang": "ar",
+        "chapterNumber": "1",
+        "chapterTitle": "باب التَّخَلِّي عِنْدَ قَضَاءِ الْحَاجَةِ",
+        "urn": 900020,
+        "body": "<p>حَدَّثَنَا مُسَدَّدُ بْنُ مُسَرْهَدٍ، حَدَّثَنَا عِيسَى بْنُ يُونُسَ، أَخْبَرَنَا إِسْمَاعِيلُ بْنُ عَبْدِ الْمَلِكِ، عَنْ أَبِي الزُّبَيْرِ، عَنْ جَابِرِ بْنِ عَبْدِ اللَّهِ، أَنَّ النَّبِيَّ صلى الله عليه وسلم كَانَ إِذَا أَرَادَ الْبَرَازَ انْطَلَقَ حَتَّى لاَ يَرَاهُ أَحَدٌ ‏.‏</p>",
+        "grades": [
+         {
+          "graded_by": "الألباني",
+          "grade": "صحيح"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "total": 390,
+    "limit": 2,
+    "previous": null,
+    "next": 2
+   }
+  },
+  {
+   "request": "/v1/collections/tirmidhi/books/1/hadiths?limit=2&page=1",
+   "status": 200,
+   "body": {
+    "data": [
+     {
+      "collection": "tirmidhi",
+      "bookNumber": "1",
+      "chapterId": "1.00",
+      "hadithNumber": "1",
+      "hadith": [
+       {
+        "lang": "en",
+        "chapterNumber": "1",
+        "chapterTitle": "What Has Been Related That Salat Is Not Accepted Without Purification",
+        "urn": 660010,
+        "body": "<p>Ibn `Umar narrated that:\nthe Prophet (ﷺ) said: \"Salat will not be accepted without purification, nor Charity from Ghulul.\"\nHannad said in his narration, \"except with purification\"\n[Abu `Eisa said: This Hadith is the most correct thing on this topic, and the best. There are also narrations on this topic from Abu Al-Malih, from his father; and Abu Hurairah and Anas. And Abu Al-Malih bin Usamah's name is `Amir, and they also say it was Zaid bin Usamah bin `Umair Al-Hudhali.</p>",
+        "grades": [
+         {
+          "graded_by": "Darussalam",
+          "grade": "Sahih"
+         }
+        ]
+       },
+       {
+        "lang": "ar",
+        "chapterNumber": "1",
+        "chapterTitle": "باب مَا جَاءَ لاَ تُقْبَلُ صَلاَةٌ بِغَيْرِ طُهُورٍ ‏",
+        "urn": 700010,
+        "body": "<p>حَدَّثَنَا قُتَيْبَةُ بْنُ سَعِيدٍ، حَدَّثَنَا أَبُو عَوَانَةَ، عَنْ سِمَاكِ بْنِ حَرْبٍ، ح وَحَدَّثَنَا هَنَّادٌ، حَدَّثَنَا وَكِيعٌ، عَنْ إِسْرَائِيلَ، عَنْ سِمَاكٍ، عَنْ مُصْعَبِ بْنِ سَعْدٍ، عَنِ ابْنِ عُمَرَ، عَنِ النَّبِيِّ صلى الله عليه وسلم قَالَ ‏\"‏ لاَ تُقْبَلُ صَلاَةٌ بِغَيْرِ طُهُورٍ وَلاَ صَدَقَةٌ مِنْ غُلُولٍ ‏\"‏ ‏.‏ قَالَ هَنَّادٌ فِي حَدِيثِهِ ‏\"‏ إِلاَّ بِطُهُورٍ ‏\"‏ ‏.‏ قَالَ أَبُو عِيسَى هَذَا الْحَدِيثُ أَصَحُّ شَيْءٍ فِي هَذَا الْبَابِ وَأَحْسَنُ ‏.‏ وَفِي الْبَابِ عَنْ أَبِي الْمَلِيحِ عَنْ أَبِيهِ وَأَبِي هُرَيْرَةَ وَأَنَسٍ ‏.‏ وَأَبُو الْمَلِيحِ بْنُ أُسَامَةَ اسْمُهُ عَامِرٌ وَيُقَالُ زَيْدُ بْنُ أُسَامَةَ بْنِ عُمَيْرٍ الْهُذَلِيُّ ‏.‏</p>",
+        "grades": []
+       }
+      ]
+     },
+     {
+      "collection": "tirmidhi",
+      "bookNumber": "1",
+      "chapterId": "2.00",
+      "hadithNumber": "2",
+      "hadith": [
+       {
+        "lang": "en",
+        "chapterNumber": "2",
+        "chapterTitle": "What Has Been Related About The Virtue Of Purification",
+        "urn": 660020,
+        "body": "<p>Abu Hurairah narrated that :\nAllah's Messenger (ﷺ) said: \"When a Muslim, or believer, performs Wudu', washing his face, every evil that he looked at with his eyes leaves with the water - or with the last drop of water, or an expression similar to that - and when he washes his hands, every evil he did with his hands leaves with the water - or with the last drop of water - until he becomes free of sin.\"</p>",
+        "grades": [
+         {
+          "graded_by": "Darussalam",
+          "grade": "Sahih"
+         }
+        ]
+       },
+       {
+        "lang": "ar",
+        "chapterNumber": "2",
+        "chapterTitle": "باب مَا جَاءَ فِي فَضْلِ الطُّهُورِ ‏",
+        "urn": 700020,
+        "body": "<p>حَدَّثَنَا إِسْحَاقُ بْنُ مُوسَى الأَنْصَارِيُّ، حَدَّثَنَا مَعْنُ بْنُ عِيسَى الْقَزَّازُ، حَدَّثَنَا مَالِكُ بْنُ أَنَسٍ، ح وَحَدَّثَنَا قُتَيْبَةُ، عَنْ مَالِكٍ، عَنْ سُهَيْلِ بْنِ أَبِي صَالِحٍ، عَنْ أَبِيهِ، عَنْ أَبِي هُرَيْرَةَ، قَالَ قَالَ رَسُولُ اللَّهِ صلى الله عليه وسلم ‏\"‏ إِذَا تَوَضَّأَ الْعَبْدُ الْمُسْلِمُ أَوِ الْمُؤْمِنُ فَغَسَلَ وَجْهَهُ خَرَجَتْ مِنْ وَجْهِهِ كُلُّ خَطِيئَةٍ نَظَرَ إِلَيْهَا بِعَيْنَيْهِ مَعَ الْمَاءِ أَوْ مَعَ آخِرِ قَطْرِ الْمَاءِ أَوْ نَحْوِ هَذَا وَإِذَا غَسَلَ يَدَيْهِ خَرَجَتْ مِنْ يَدَيْهِ كُلُّ خَطِيئَةٍ بَطَشَتْهَا يَدَاهُ مَعَ الْمَاءِ أَوْ مَعَ آخِرِ قَطْرِ الْمَاءِ حَتَّى يَخْرُجَ نَقِيًّا مِنَ الذُّنُوبِ ‏\"‏ ‏.‏ قَالَ أَبُو عِيسَى هَذَا حَدِيثٌ حَسَنٌ صَحِيحٌ وَهُوَ حَدِيثُ مَالِكٍ عَنْ سُهَيْلٍ عَنْ أَبِيهِ عَنْ أَبِي هُرَيْرَةَ ‏.‏ وَأَبُو صَالِحٍ وَالِدُ سُهَيْلٍ هُوَ أَبُو صَالِحٍ السَّمَّانُ وَاسْمُهُ ذَكْوَانُ ‏.‏ وَأَبُو هُرَيْرَةَ اخْتُلِفَ فِي اسْمِهِ فَقَالُوا عَبْدُ شَمْسٍ وَقَالُوا عَبْدُ اللَّهِ بْنُ عَمْرٍو وَهَكَذَا قَالَ مُحَمَّدُ بْنُ إِسْمَاعِيلَ وَهُوَ الأَصَحُّ ‏.‏ قَالَ أَبُو عِيسَى وَفِي الْبَابِ عَنْ عُثْمَانَ بْنِ عَفَّانَ وَثَوْبَانَ وَالصُّنَابِحِيِّ وَعَمْرِو بْنِ عَبَسَةَ وَسَلْمَانَ وَعَبْدِ اللَّهِ بْنِ عَمْرٍو ‏.‏ وَالصُّنَابِحِيُّ الَّذِي رَوَى عَنْ أَبِي بَكْرٍ الصِّدِّيقِ لَيْسَ لَهُ سَمَاعٌ مِنْ رَسُولِ اللَّهِ صلى الله عليه وسلم وَاسْمُهُ عَبْدُ الرَّحْمَنِ بْنُ عُسَيْلَةَ وَيُكْنَى أَبَا عَبْدِ اللَّهِ رَحَلَ إِلَى النَّبِيِّ صلى الله عليه وسلم فَقُبِضَ النَّبِيُّ صلى الله عليه وسلم وَهُوَ فِي الطَّرِيقِ وَقَدْ رَوَى عَنِ النَّبِيِّ صلى الله عليه وسلم أَحَادِيثَ ‏.‏ وَالصُّنَابِحُ بْنُ الأَعْسَرِ الأَحْمَسِيُّ صَاحِبُ النَّبِيِّ صلى الله عليه وسلم يُقَالُ لَهُ الصُّنَابِحِيُّ أَيْضًا وَإِنَّمَا حَدِيثُهُ قَالَ سَمِعْتُ النَّبِيَّ صلى الله عليه وسلم يَقُولُ ‏\"‏ إِنِّي مُكَاثِرٌ بِكُمُ الأُمَمَ فَلاَ تَقْتَتِلُنَّ بَعْدِي ‏\"‏ ‏.‏</p>",
+        "grades": []
+       }
+      ]
+     }
+    ],
+    "total": 148,
+    "limit": 2,
+    "previous": null,
+    "next": 2
+   }
+  },
+  {
+   "request": "/v1/collections/nasai/books/1/hadiths?limit=2&page=1",
+   "status": 200,
+   "body": {
+    "data": [
+     {
+      "collection": "nasai",
+      "bookNumber": "1",
+      "chapterId": "1.00",
+      "hadithNumber": "1",
+      "hadith": [
+       {
+        "lang": "en",
+        "chapterNumber": "1",
+        "chapterTitle": "Interpreting The Saying Of Allah, The Mighty And Sublime: When You Intend To Offer Salah (The Prayer), wash your faces and your hands (forearms) up to your elbows",
+        "urn": 1000010,
+        "body": "<p>It was narrated from Abu Hurairah that the Prophet (ﷺ) said: \"When any one of you wakes from sleep, let him not dip his hand in (the water he uses for) his Wudu' until he has washed it three times, for none of you knows where his hand spent the night.\"</p>",
+        "grades": [
+         {
+          "graded_by": "Darussalam",
+          "grade": "Sahih"
+         }
+        ]
+       },
+       {
+        "lang": "ar",
+        "chapterNumber": "1",
+        "chapterTitle": "باب تَأْوِيلِ قَوْلِهِ عَزَّ وَجَلَّ ‏<a href=\"https://quran.com/5/6-6\">{‏ إِذَا قُمْتُمْ إِلَى الصَّلاَةِ فَاغْسِلُوا وُجُوهَكُمْ وَأَيْدِيَكُمْ إِلَى الْمَرَافِقِ ‏}</a>‏ ‏‏",
+        "urn": 1100010,
+        "body": "<p>أَخْبَرَنَا قُتَيْبَةُ بْنُ سَعِيدٍ، قَالَ حَدَّثَنَا سُفْيَانُ، عَنِ الزُّهْرِيِّ، عَنْ أَبِي سَلَمَةَ، عَنْ أَبِي هُرَيْرَةَ، أَنَّ النَّبِيَّ صلى الله عليه وسلم قَالَ ‏\"‏ إِذَا اسْتَيْقَظَ أَحَدُكُمْ مِنْ نَوْمِهِ فَلاَ يَغْمِسْ يَدَهُ فِي وَضُوئِهِ حَتَّى يَغْسِلَهَا ثَلاَثًا فَإِنَّ أَحَدَكُمْ لاَ يَدْرِي أَيْنَ بَاتَتْ يَدُهُ ‏\"‏ ‏.‏</p>",
+        "grades": []
+       }
+      ]
+     },
+     {
+      "collection": "nasai",
+      "bookNumber": "1",
+      "chapterId": "2.00",
+      "hadithNumber": "2",
+      "hadith": [
+       {
+        "lang": "en",
+        "chapterNumber": "2",
+        "chapterTitle": "(Using) Siwak When Arising During The Night",
+        "urn": 1000020,
+        "body": "<p>It was narrated that Huthaifah said: \"When the Messenger of Allah (ﷺ) got up at night, he would brush his mouth with the Siwak.\"</p>",
+        "grades": [
+         {
+          "graded_by": "Darussalam",
+          "grade": "Sahih"
+         }
+        ]
+       },
+       {
+        "lang": "ar",
+        "chapterNumber": "2",
+        "chapterTitle": "باب السِّوَاكِ إِذَا قَامَ مِنَ اللَّيْلِ ‏‏",
+        "urn": 1100020,
+        "body": "<p>أَخْبَرَنَا إِسْحَاقُ بْنُ إِبْرَاهِيمَ، وَقُتَيْبَةُ بْنُ سَعِيدٍ، عَنْ جَرِيرٍ، عَنْ مَنْصُورٍ، عَنْ أَبِي وَائِلٍ، عَنْ حُذَيْفَةَ، قَالَ كَانَ رَسُولُ اللَّهِ صلى الله عليه وسلم إِذَا قَامَ مِنَ اللَّيْلِ يَشُوصُ فَاهُ بِالسِّوَاكِ ‏.‏</p>",
+        "grades": []
+       }
+      ]
+     }
+    ],
+    "total": 325,
+    "limit": 2,
+    "previous": null,
+    "next": 2
+   }
+  },
+  {
+   "request": "/v1/collections/ibnmajah/books/1/hadiths?limit=2&page=1",
+   "status": 200,
+   "body": {
+    "data": [
+     {
+      "collection": "ibnmajah",
+      "bookNumber": "1",
+      "chapterId": "1.00",
+      "hadithNumber": "267",
+      "hadith": [
+       {
+        "lang": "en",
+        "chapterNumber": "1",
+        "chapterTitle": "The quantity of water required for ablution and bathing from a state of sexual impurity",
+        "urn": 1252660,
+        "body": "<p>It was narrated that Safinah said:\n\"The Messenger of Allah (ﷺ) used to perform ablution with a Mudd (of water) and bath with a Sa'.\"</p>",
+        "grades": [
+         {
+          "graded_by": "Darussalam",
+          "grade": "Sahih"
+         }
+        ]
+       },
+       {
+        "lang": "ar",
+        "chapterNumber": "1",
+        "chapterTitle": "باب مَا جَاءَ فِي مِقْدَارِ الْمَاءِ لِلْوُضُوءِ وَالْغُسْلِ مِنَ الْجَنَابَةِ",
+        "urn": 1302780,
+        "body": "<p>حَدَّثَنَا أَبُو بَكْرِ بْنُ أَبِي شَيْبَةَ، حَدَّثَنَا إِسْمَاعِيلُ بْنُ إِبْرَاهِيمَ، عَنْ أَبِي رَيْحَانَةَ، عَنْ سَفِينَةَ، قَالَ كَانَ رَسُولُ اللَّهِ ـ صلى الله عليه وسلم ـ يَتَوَضَّأُ بِالْمُدِّ وَيَغْتَسِلُ بِالصَّاعِ ‏.‏</p>",
+        "grades": []
+       }
+      ]
+     },
+     {
+      "collection": "ibnmajah",
+      "bookNumber": "1",
+      "chapterId": "1.00",
+      "hadithNumber": "268",
+      "hadith": [
+       {
+        "lang": "en",
+        "chapterNumber": "1",
+        "chapterTitle": "The quantity of water required for ablution and bathing from a state of sexual impurity",
+        "urn": 1252670,
+        "body": "<p>It was narrated that 'Aishah said:\n\"The Messenger of Allah (ﷺ) used to perform ablution with a Mudd (of water) and bath with a Sa'.\"</p>",
+        "grades": [
+         {
+          "graded_by": "Darussalam",
+          "grade": "Sahih"
+         }
+        ]
+       },
+       {
+        "lang": "ar",
+        "chapterNumber": "1",
+        "chapterTitle": "باب مَا جَاءَ فِي مِقْدَارِ الْمَاءِ لِلْوُضُوءِ وَالْغُسْلِ مِنَ الْجَنَابَةِ",
+        "urn": 1302790,
+        "body": "<p>حَدَّثَنَا أَبُو بَكْرِ بْنُ أَبِي شَيْبَةَ، حَدَّثَنَا يَزِيدُ بْنُ هَارُونَ، عَنْ هَمَّامٍ، عَنْ قَتَادَةَ، عَنْ صَفِيَّةَ بِنْتِ شَيْبَةَ، عَنْ عَائِشَةَ، قَالَتْ كَانَ رَسُولُ اللَّهِ ـ صلى الله عليه وسلم ـ يَتَوَضَّأُ بِالْمُدِّ وَيَغْتَسِلُ بِالصَّاعِ ‏.‏</p>",
+        "grades": []
+       }
+      ]
+     }
+    ],
+    "total": 400,
+    "limit": 2,
+    "previous": null,
+    "next": 2
+   }
+  },
+  {
+   "request": "/v1/collections/bukhari/books/89/hadiths?limit=1&page=1",
+   "status": 200,
+   "body": {
+    "error": {
+     "details": "The server encountered an internal error and was unable to complete your request. Either the server is overloaded or there is an error in the application.",
+     "code": 500
+    }
+   }
+  },
+  {
+   "request": "/v1/hadiths?collection=bukhari&limit=100&page=1",
+   "status": 403,
+   "body": {
+    "message": "Missing Authentication Token"
+   }
+  }
+ ]
+}
