@@ -1,5 +1,7 @@
 -- The lookup service's copy of the six books, in Cloudflare D1.
--- Apply once, from this folder:
+-- Apply from this folder, and again after any change to this file: every
+-- statement is safe to run again, so applying the whole file brings a database
+-- made from an older version up to date (README.md, "Updating a running copy"):
 --   npx wrangler@4 d1 execute HADITH_DB --remote --file=schema.sql
 
 -- One row per hadith, keyed by its Sunnah.com reference ("bukhari:1",
@@ -27,9 +29,7 @@ CREATE TABLE IF NOT EXISTS fill (
 ) WITHOUT ROWID;
 
 -- Where each collection's current pass has got, and how Sunnah.com last
--- answered the fill. Added 6 Dec 2026 for the book-by-book fill. Every
--- statement in this file is safe to run again, so a database made from an
--- older schema.sql is brought up to date by applying the whole file again.
+-- answered the fill. Added 6 Dec 2026 for the book-by-book fill.
 --   started_at    the pass the book list belongs to (equals fill.started_at)
 --   books         JSON list of [book number, first hadith number, last hadith
 --                 number], in Sunnah.com's order; books_listed is 1 once the
