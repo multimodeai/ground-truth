@@ -80,13 +80,16 @@ function recorded({ all } = {}) {
 // `drop` leaves recorded hadiths out, as if Sunnah.com had withdrawn them;
 // `broken` makes any page holding those hadiths answer HTTP 200 with an
 // internal error in place of the data, as Sunnah.com does for Bukhari 6940;
-// `failAt` fails those calls (counting from 1); `fail` fails them all;
-// `tooMany` answers every call with HTTP 429.
-function sunnah({ booksPerPage = 100, drop = [], broken = [], failAt = [], fail = false, tooMany = false, records = RECORDS } = {}) {
+// `overloadAt` gives that same recorded answer ("Either the server is
+// overloaded or there is an error in the application") to those calls,
+// whatever they ask for (counting from 1); `failAt` fails those calls; `fail`
+// fails them all; `tooMany` answers every call with HTTP 429.
+function sunnah({ booksPerPage = 100, drop = [], broken = [], overloadAt = [], failAt = [], fail = false, tooMany = false, records = RECORDS } = {}) {
   const fn = async (url, init) => {
     const u = call(fn, url, init);
     if (fail || failAt.includes(fn.calls.length)) throw new Error('network down');
     if (tooMany) return Response.json({ message: 'Too Many Requests' }, { status: 429 });
+    if (overloadAt.includes(fn.calls.length)) return reply(RECORDED.get(BROKEN));
     const kept = records.filter(h => !drop.includes(refOf(h)));
     const page = (all, size) => {
       const limit = Math.min(Number(u.searchParams.get('limit')), 100, size);
@@ -111,13 +114,17 @@ function sunnah({ booksPerPage = 100, drop = [], broken = [], failAt = [], fail 
   return fn;
 }
 
-// Runs scheduled steps until there is nothing left to do.
+// Runs scheduled steps until there is nothing left to do. Steps run back to
+// back at `now`, except that a step that only waits lets a minute pass, as
+// the next run of the schedule would. Each step comes back with its time, at.
 async function fillAll(e, up, now, opts) {
   const steps = [];
-  for (let i = 0; i < 200; i++) {
-    const step = await refreshStep(e, { fetch: up, now: () => now, ...opts });
+  let t = now;
+  for (let i = 0; i < 2000; i++) {
+    const step = await refreshStep(e, { fetch: up, now: () => t, ...opts });
     if (!step) return steps;
-    steps.push(step);
+    steps.push({ ...step, at: t });
+    if (step.kind === 'wait') t += 60000;
   }
   throw new Error('the fill did not finish');
 }
@@ -284,7 +291,7 @@ test('a collection already copied is answered from the copy while the others are
   assert.deepEqual(r.unavailable, ['muslim:809 a'], 'a collection not yet copied is unavailable, not missing');
 });
 
-test('a request that fails is made again on the next run, so nothing is skipped, and the failure shows in /v1/status until it clears', async () => {
+test('a request that fails is made again once Sunnah.com answers a check, so nothing is skipped, and the failure shows in /v1/status until it clears', async () => {
   const e = env();
   const up = sunnah({ failAt: [1, 3, 4] });
   const first = await refreshStep(e, { fetch: up, now: () => T0 });
@@ -292,16 +299,18 @@ test('a request that fails is made again on the next run, so nothing is skipped,
   await refreshStep(e, { fetch: up, now: () => T0 });
   const third = await refreshStep(e, { fetch: up, now: () => T0 });
   assert.deepEqual([third.kind, third.book, third.page, third.fetched], ['hadiths', '1', 1, false]);
-  await refreshStep(e, { fetch: up, now: () => T0 });
+  const fourth = await refreshStep(e, { fetch: up, now: () => T0 });
+  assert.deepEqual([fourth.kind, fourth.fetched], ['check', false]);
   const s = await status(e, 'bukhari');
   assert.deepEqual([s.state, s.lastUpstreamStatus, s.lastUpstreamError, s.failuresInARow], ['filling', 0, 'network', 2]);
 
   await fillAll(e, up, T0, { pageSize: 2 });
-  assert.deepEqual(up.calls.filter(c => c.url.pathname.startsWith('/v1/collections/bukhari/')).slice(0, 6).map(c => c.request), [
+  assert.deepEqual(up.calls.filter(c => c.url.pathname.startsWith('/v1/collections/bukhari/')).slice(0, 7).map(c => c.request), [
     '/v1/collections/bukhari/books?limit=100&page=1',
     '/v1/collections/bukhari/books?limit=100&page=1',
     '/v1/collections/bukhari/books/1/hadiths?limit=100&page=1',
-    '/v1/collections/bukhari/books/1/hadiths?limit=100&page=1',
+    '/v1/collections/bukhari/books?limit=100&page=1', // the check, which failed
+    '/v1/collections/bukhari/books?limit=100&page=1', // the check again, answered
     '/v1/collections/bukhari/books/1/hadiths?limit=2&page=1',
     '/v1/collections/bukhari/books/1/hadiths?limit=2&page=2',
   ]);
@@ -361,6 +370,11 @@ test('a hadith Sunnah.com cannot serve is narrowed down to and skipped; the rest
   ]);
   const skip = steps.find(st => st.skipped);
   assert.deepEqual([skip.book, skip.page, skip.size, skip.status, skip.error], ['1', 5, 1, 200, 'no data list']);
+  const own = steps.filter(st => st.kind === 'hadiths' && st.size === 1 && st.page === 5);
+  assert.equal(own.length, 2);
+  assert.ok(own[1].at - own[0].at >= 5 * 60000, 'its two errors are at least 5 minutes apart');
+  assert.deepEqual(own.map(st => [steps[steps.indexOf(st) - 1].kind, steps[steps.indexOf(st) - 1].fetched]), [['hadiths', true], ['check', true]],
+    'and each comes right after Sunnah.com answered correctly: the hadith before it, then a check');
   const others = BUKHARI.filter(r => r !== 'bukhari:5');
   assert.deepEqual((await handleRefs(others, e)).data.map(refOf), others);
   const r = await handleRefs(['bukhari:5', 'bukhari:9999', 'bukhari:2017'], e);
@@ -386,23 +400,71 @@ test('a refresh that cannot fetch a hadith keeps the copy it already had of that
   const later = T0 + 31 * DAY;
   await fillAll(e, sunnah({ broken: ['bukhari:5'], drop: ['bukhari:2017'] }), later);
   const r = await handleRefs(['bukhari:5', 'bukhari:6', 'bukhari:2017'], e);
-  assert.deepEqual(r.data.map(d => [d.hadithNumber, d.fetchedAt]), [['5', new Date(T0).toISOString()], ['6', new Date(later).toISOString()]]);
+  assert.deepEqual(r.data.map(d => d.hadithNumber), ['5', '6']);
+  assert.equal(r.data[0].fetchedAt, new Date(T0).toISOString(), 'the hadith it could not fetch keeps the copy from the first pass');
+  assert.ok(Date.parse(r.data[1].fetchedAt) >= later, 'the rest of its book is fetched again');
   assert.deepEqual(r.missing, ['bukhari:2017'], 'a withdrawn hadith in another book is still dropped');
 });
 
-test('HTTP 429, 5xx, timeouts and network errors are only retried, never skipped', async () => {
+test('an overload, Sunnah.com answering every request with its error for more than two hours, skips and narrows nothing', async () => {
+  const e = env();
+  const up = sunnah({ overloadAt: Array.from({ length: 30 }, (_, i) => i + 2) });
+  const steps = await fillAll(e, up, T0);
+  assert.deepEqual(steps.filter(st => st.skipped || st.narrowedTo), [], 'nothing skipped or narrowed');
+  assert.deepEqual(up.calls.slice(1, 32).map(c => c.request), [
+    '/v1/collections/bukhari/books/1/hadiths?limit=100&page=1', // the overload starts: this error counts once
+    ...Array(30).fill('/v1/collections/bukhari/books?limit=100&page=1'), // then only checks, 5 minutes apart, until one is answered
+  ]);
+  assert.equal(up.calls[32].request, '/v1/collections/bukhari/books/1/hadiths?limit=100&page=1', 'and the same whole page is asked for again');
+  assert.ok(steps.at(-1).at - T0 >= 30 * 5 * 60000);
+  assert.deepEqual((await handleRefs(BUKHARI, e)).data.map(refOf), BUKHARI);
+  const s = await status(e, 'bukhari');
+  assert.deepEqual([s.state, s.unavailableRanges, s.failuresInARow], ['complete', [], 0]);
+  assert.deepEqual((await fillStatus(e)).collections.map(c => c.state), Array(6).fill('complete'));
+});
+
+test('more than 25 hadiths Sunnah.com cannot serve in one collection are all skipped, and the collections after it are still filled', async () => {
+  const one = RECORDS.find(h => refOf(h) === 'bukhari:1');
+  const book = Array.from({ length: 30 }, (_, i) => ({ ...one, hadithNumber: String(i + 1) }));
+  const broken = book.slice(0, 27).map(refOf);
+  const e = env();
+  const steps = await fillAll(e, sunnah({ broken, records: [...book, ...RECORDS.filter(h => h.collection !== 'bukhari')] }), T0);
+  assert.equal(steps.filter(st => st.skipped).length, 27);
+  const r = await handleRefs(['bukhari:5', 'bukhari:27', 'bukhari:28', 'bukhari:30', 'bukhari:31'], e);
+  assert.deepEqual([r.data.map(refOf), r.unavailable, r.missing], [['bukhari:28', 'bukhari:30'], ['bukhari:5', 'bukhari:27'], ['bukhari:31']]);
+  assert.deepEqual((await status(e, 'bukhari')).unavailableRanges, [{ book: '1', from: 1, to: 30 }]);
+  assert.deepEqual((await fillStatus(e)).collections.map(c => c.state), Array(6).fill('complete'));
+});
+
+test('HTTP 429, 5xx, timeouts and network errors never count against a hadith: only checks are sent until Sunnah.com answers, then the page is asked for again', async () => {
   for (const up of [sunnah({ tooMany: true }), sunnah({ fail: true })]) {
     const e = env();
     await refreshStep(e, { fetch: sunnah(), now: () => T0 });
     for (let i = 0; i < 8; i++) await refreshStep(e, { fetch: up, now: () => T0 });
-    assert.deepEqual([...new Set(up.calls.map(c => c.request))], ['/v1/collections/bukhari/books/1/hadiths?limit=100&page=1']);
+    assert.deepEqual(up.calls.map(c => c.request), [
+      '/v1/collections/bukhari/books/1/hadiths?limit=100&page=1',
+      ...Array(7).fill('/v1/collections/bukhari/books?limit=100&page=1'),
+    ]);
     const s = await status(e, 'bukhari');
     assert.deepEqual([s.state, s.hadithsThisPass, s.skippedThisPass, s.failuresInARow], ['filling', 0, 0, 8]);
+    await fillAll(e, sunnah(), T0);
+    assert.deepEqual((await handleRefs(BUKHARI, e)).data.map(refOf), BUKHARI, 'nothing was skipped');
   }
   const e = env();
   for (let i = 0; i < 3; i++) await refreshStep(e, { fetch: sunnah({ tooMany: true }), now: () => T0 });
   const s = await status(e, 'bukhari');
   assert.deepEqual([s.lastUpstreamStatus, s.lastUpstreamError, s.failuresInARow], [429, 'http 429', 3]);
+
+  const single = env();
+  const opts = { now: () => T0, pageSize: 1 };
+  await refreshStep(single, { fetch: sunnah(), ...opts });
+  await refreshStep(single, { fetch: sunnah({ tooMany: true }), ...opts });
+  const error = sunnah({ broken: ['bukhari:1'] });
+  const next = [await refreshStep(single, { fetch: error, ...opts }), await refreshStep(single, { fetch: error, ...opts })];
+  assert.deepEqual(next.map(st => [st.kind, st.fetched, st.skipped]), [['check', true, undefined], ['hadiths', false, undefined]],
+    'a 429 and then one error is not enough to skip a single hadith');
+  await fillAll(single, sunnah(), T0, { pageSize: 1 });
+  assert.deepEqual((await handleRefs(['bukhari:1'], single)).data.map(refOf), ['bukhari:1']);
 });
 
 test('an empty list of books is a failure, not a finished collection', async () => {

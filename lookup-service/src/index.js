@@ -202,25 +202,31 @@ function savePass(db, collection, fields) {
   ).bind(collection, ...cols.map(c => fields[c]));
 }
 
-// A failed request leaves the pass where it was and only notes the failure,
-// so the same request is made again on the next run.
+// A failed request leaves the pass where it was and only notes the failure
+// (adding 1 to tries when the error counts against the request), so the same
+// request is made again later.
 const NOTE_FAILURE =
-  'INSERT INTO fill_pass (collection, last_status, last_error, last_at, tries, failures) VALUES (?, ?, ?, ?, 1, 1)' +
+  'INSERT INTO fill_pass (collection, last_status, last_error, last_at, tries, failures) VALUES (?, ?, ?, ?, ?, 1)' +
   ' ON CONFLICT (collection) DO UPDATE SET last_status = excluded.last_status, last_error = excluded.last_error,' +
-  ' last_at = excluded.last_at, tries = fill_pass.tries + 1, failures = fill_pass.failures + 1';
+  ' last_at = excluded.last_at, tries = fill_pass.tries + excluded.tries, failures = fill_pass.failures + 1';
 
 // Some hadiths cannot be fetched at all: Sunnah.com answers HTTP 200 with an
 // internal error in place of the data, for the hadith on its own and for any
-// page that holds it (Bukhari 6940 did on 6 Dec 2026). Such a request is tried
-// RETRIES times; then the page is asked for again in smaller pages (100, then
-// 10, then 1 hadith), and a single hadith that still fails is skipped. A
-// skipped hadith's book is remembered as a gap: a number in that book's range
-// that the copy lacks is answered "unavailable", never "missing". At most
-// MAX_SKIPPED hadiths are skipped in one pass of a collection; past that the
-// fill keeps retrying and /v1/status shows it stuck. Any other failure (no
-// answer, a timeout, HTTP 429 or 5xx) is only retried.
+// page that holds it (Bukhari 6940 did on 6 Dec 2026). It gives the same
+// answer when it is overloaded, so an error only counts against a request
+// when it comes right after Sunnah.com answered correctly. After any failed
+// request for hadiths, the fill asks for the collection's list of books as a
+// check (waiting WAIT_MS first when the error counted, and again between
+// checks that fail), and asks for the hadiths again only once the check is
+// answered. While Sunnah.com is overloaded or down the checks fail, so
+// nothing counts. A page with RETRIES errors that count is asked for again in
+// smaller pages (100, then 10, then 1 hadith), and a single hadith with
+// RETRIES of them, at least WAIT_MS apart, is skipped. A skipped hadith's book
+// is remembered as a gap: a number in that book's range that the copy lacks
+// is answered "unavailable", never "missing". Any other failure (no answer, a
+// timeout, HTTP 429 or 5xx) never counts.
 const RETRIES = 2;
-const MAX_SKIPPED = 25;
+const WAIT_MS = 5 * 60000;
 
 function sizes(base) {
   const ladder = [base];
@@ -282,6 +288,16 @@ export async function refreshStep(env, options) {
       return { collection, kind: 'books', page, fetched: true, books: books.length, listed };
     }
 
+    // After a failed request, check that Sunnah.com is answering before the
+    // hadiths are asked for again (see RETRIES).
+    if (p.last_error != null) {
+      if (p.tries > 0 && now - Date.parse(p.last_at) < WAIT_MS) return { collection, kind: 'wait', fetched: false };
+      const got = await fetchSunnah(booksUrl(collection, 1), env, doFetch);
+      if (!got.body) return failed(db, collection, { kind: 'check' }, got, stamp);
+      await db.batch([savePass(db, collection, { last_status: got.status, last_error: null, last_at: stamp })]);
+      return { collection, kind: 'check', fetched: true };
+    }
+
     // Fetch the next page of the current book's hadiths.
     const books = JSON.parse(p.books);
     const [book, from, to] = books[p.book_index];
@@ -296,8 +312,8 @@ export async function refreshStep(env, options) {
       bookDone = !got.body.next || !rows.length;
     } else {
       // Sunnah.com answered with an error where the hadiths should be.
-      const broken = got.status === 200 && p.tries + 1 >= RETRIES;
-      if (!broken || (size === 1 && skipped >= MAX_SKIPPED)) return failed(db, collection, step, got, stamp);
+      const counts = got.status === 200;
+      if (p.tries + counts < RETRIES) return failed(db, collection, step, got, stamp, { counts });
       const note = { last_status: got.status, last_error: got.error, last_at: stamp, tries: 0, failures: p.failures + 1 };
       if (size > 1) {
         const smaller = ladder[ladder.indexOf(size) + 1];
@@ -331,7 +347,7 @@ export async function refreshStep(env, options) {
     // the collection complete and drop the whole copy. It is noted as a
     // failure and the next run starts the pass again.
     if (passDone && !stored) {
-      return failed(db, collection, step, { status: got.status, error: 'empty pass' }, stamp, true);
+      return failed(db, collection, step, { status: got.status, error: 'empty pass' }, stamp, { restart: true });
     }
 
     const statements = [];
@@ -364,8 +380,8 @@ export async function refreshStep(env, options) {
   return null;
 }
 
-async function failed(db, collection, step, got, stamp, restart) {
-  const statements = [db.prepare(NOTE_FAILURE).bind(collection, got.status, got.error, stamp)];
+async function failed(db, collection, step, got, stamp, { counts = false, restart = false } = {}) {
+  const statements = [db.prepare(NOTE_FAILURE).bind(collection, got.status, got.error, stamp, counts ? 1 : 0)];
   if (restart) statements.push(db.prepare('UPDATE fill_pass SET started_at = NULL WHERE collection = ?').bind(collection));
   await db.batch(statements);
   return { collection, ...step, fetched: false, status: got.status, error: got.error };

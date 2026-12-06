@@ -37,7 +37,9 @@ CREATE TABLE IF NOT EXISTS fill (
 --   book_index    position in books of the book being fetched; fill.next_page
 --                 is the next page of its hadiths, page_size the size of that
 --                 page when smaller than the usual 100 (NULL otherwise)
---   tries         failed attempts at the current request
+--   tries         errors Sunnah.com gave in place of the current page of
+--                 hadiths right after answering correctly (the only failures
+--                 that count towards skipping a hadith, see src/index.js)
 --   stored        hadiths written in this pass; skipped, hadiths Sunnah.com
 --                 could not serve and the pass skipped
 --   gaps          JSON list of {book, from, to}: books where this pass skipped
@@ -47,7 +49,9 @@ CREATE TABLE IF NOT EXISTS fill (
 --   last_status   HTTP status of the last request to Sunnah.com (0 when there
 --                 was no answer); last_error a short reason when it failed
 --                 ("http 403", "timeout", "no data list", ...), last_at when;
---                 failures, failed requests in a row
+--                 failures, failed requests since the fill last got hadiths
+--                 or its book list (a check answered in between does not
+--                 reset it)
 -- Nothing from a request itself is kept.
 CREATE TABLE IF NOT EXISTS fill_pass (
   collection TEXT PRIMARY KEY,

@@ -11,9 +11,11 @@
 // --steps N runs N scheduled steps instead of 2, one every --delay-ms
 // milliseconds (default 1500; Sunnah.com answered HTTP 429 for a couple of
 // minutes after a burst at about 3 a second on 6 Dec 2026). --all runs steps
-// until a full pass of the six books is done (about 560 requests and 15
+// until a full pass of the six books is done (about 630 requests and 16
 // minutes at the default delay; Sunnah.com allows 5,000 a day), then checks
-// every collection is complete.
+// every collection is complete. Each step stands for one minute of the
+// Worker's schedule, so the fill's waits after an error take no real time and
+// send nothing.
 // Needs Node 22.13 or later.
 
 import { readFileSync } from 'node:fs';
@@ -32,12 +34,14 @@ if (!key) throw new Error('Pipe the Sunnah.com API key in on standard input.');
 const env = { SUNNAH_API_KEY: key, HADITH_DB: d1() };
 
 const log = [];
-let slowest = 0, failures = 0;
+let slowest = 0, failures = 0, clock = Date.now();
 for (let i = 0; i < steps; i++) {
   const t = Date.now();
-  const step = await refreshStep(env);
+  const step = await refreshStep(env, { now: () => clock });
+  clock += 60000;
   slowest = Math.max(slowest, Date.now() - t);
   if (!step) break;
+  if (step.kind === 'wait') continue;
   log.push(step);
   if (!step.fetched) {
     // A hadith Sunnah.com cannot serve is narrowed down to and skipped by the
@@ -48,7 +52,7 @@ for (let i = 0; i < steps; i++) {
     await new Promise(r => setTimeout(r, delay));
     continue;
   }
-  failures = 0;
+  if (step.kind !== 'check') failures = 0;
   if (!all || step.kind === 'books' || step.done || (i + 1) % 50 === 0) {
     console.log('step ' + (i + 1) + ': ' + JSON.stringify(step));
   }
