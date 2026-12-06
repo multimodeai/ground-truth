@@ -24,13 +24,13 @@ node --test test/worker.test.js
 
 Needs Node 22.13 or later: the copy is tested on a real SQLite database (Node's built-in `node:sqlite`, the engine D1 runs on) with `schema.sql` applied. Offline: Sunnah.com is replaced by recorded responses (`../test/fixtures/sunnah-refs.json`, which notes when each was recorded), and any unplanned network call fails the test.
 
-## Deploying (needs the owner's go-ahead; not done yet)
+## Deploying (deployed 6 Dec 2026; these are the steps to redo it)
 
 You need the Cloudflare account that will run it and the Sunnah.com API key. The per-address limit is 10 requests a minute (`RATE_LIMITER` in `wrangler.toml`), deployed as it is by the owner's decision of 6 Dec 2026 without waiting for Sunnah.com's reply; lower it when they reply if they ask.
 
-1. **Check the address.** The extension and the npm package expect `https://ground-truth-hadith-lookup.hudwahab.workers.dev` (`LOOKUP_SERVICE_URL` in `extension/background.js`, `DEFAULT_LOOKUP_URL` in `mcp-server/lookup.js`, `routes` in `wrangler.toml`). That needs the `multimodeai.com` zone on this Cloudflare account. If it runs somewhere else (for example a `workers.dev` address), change all three before releasing the extension or the package.
+1. **Check the address.** The extension and the npm package expect `https://ground-truth-hadith-lookup.hudwahab.workers.dev` (`LOOKUP_SERVICE_URL` in `extension/background.js` and `DEFAULT_LOOKUP_URL` in `mcp-server/lookup.js`). It is the `workers.dev` address of the owner's Cloudflare account; no custom-domain route is used, so `wrangler.toml` has no `routes` block. If it runs under a different account or name, change both before releasing the extension or the package.
 2. **Log in:** `npx wrangler@4 login`
-3. **Create the database** and paste the printed id into `wrangler.toml` (`REPLACE_WITH_D1_DATABASE_ID`):
+3. **Create the database** (skip if redeploying on the same account: its id is already in `wrangler.toml`; on a new account, paste the printed id into `database_id` there):
    `npx wrangler@4 d1 create ground-truth-hadith`
 4. **Create its tables:** `npx wrangler@4 d1 execute HADITH_DB --remote --file=schema.sql`
 5. **Set the key as a secret** (it is prompted for, never typed on the command line or saved in a file):

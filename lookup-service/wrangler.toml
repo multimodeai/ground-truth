@@ -8,9 +8,8 @@ main = "src/worker.js"
 compatibility_date = "2026-11-01"
 
 # Must match DEFAULT_LOOKUP_URL in mcp-server/lookup.js and LOOKUP_SERVICE_URL
-# in extension/background.js. Needs the multimodeai.com zone on this
-# Cloudflare account; if the service runs elsewhere, change all three.
-# Served on the workers.dev address (no custom domain): no routes block.
+# in extension/background.js. Served on the workers.dev address (no custom
+# domain): no routes block.
 
 # No request logs: Workers Logs and traces stay off, and nothing in
 # src/index.js writes a log line. Do not add a Logpush job for this Worker.
