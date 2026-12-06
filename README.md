@@ -96,4 +96,4 @@ This project's own code is licensed under FSL-1.1-MIT (see `LICENSE`) - free to 
 
 `extension/quran-data.js` and `data/tanzil-uthmani-raw.txt` are the Tanzil Project's Uthmani Quran text, Creative Commons Attribution 3.0, unrelated to the above - redistributed here per Tanzil's own terms: verbatim, unaltered, with attribution.
 
-Hadith text and grades shown at check time come from [Sunnah.com](https://sunnah.com) (English translations belong to their publishers) and are fetched one hadith at a time, with a link back; none of it is bundled in the extension or the npm package. `test/fixtures/` holds a handful of recorded responses from Sunnah.com and HadeethEnc for offline tests only.
+Hadith text and grades shown at check time come from [Sunnah.com](https://sunnah.com) (English translations belong to their publishers) and are served one hadith per reference from Ground Truth's own copy, refreshed from Sunnah.com every 30 days, with a link back; none of it is bundled in the extension or the npm package. `test/fixtures/` holds a handful of recorded responses from Sunnah.com and HadeethEnc for offline tests only.

@@ -101,7 +101,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 // Must match DEFAULT_LOOKUP_URL in mcp-server/lookup.js: test/background.test.js
 // checks the address this script actually fetches against it.
 // ---------------------------------------------------------------------------
-const LOOKUP_SERVICE_URL = 'https://hadith-lookup.multimodeai.com';
+const LOOKUP_SERVICE_URL = 'https://ground-truth-hadith-lookup.hudwahab.workers.dev';
 const LOOKUP_REF_RE = /^[a-z]{2,20}:\d{1,5}( [a-z])?$/;
 const LOOKUP_MAX_REFS = 20;
 const LOOKUP_TIMEOUT_MS = 8000;

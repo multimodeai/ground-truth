@@ -10,7 +10,7 @@ The same is true for the right-click "Check with Ground Truth" feature and the t
 
 ## Hadith checking: the reference only, on by default, can be switched off
 
-To check whether a hadith citation such as "Sahih Muslim 5027" exists, and to compare quoted words with that hadith, Ground Truth needs Sunnah.com's data. Sunnah.com does not allow its API key to be shipped inside an app, so the extension asks a small lookup service run for Ground Truth (`hadith-lookup.multimodeai.com`, code in `lookup-service/`), which holds the key and its own copy of the answers.
+To check whether a hadith citation such as "Sahih Muslim 5027" exists, and to compare quoted words with that hadith, Ground Truth needs Sunnah.com's data. Sunnah.com does not allow its API key to be shipped inside an app, so the extension asks a small lookup service run for Ground Truth (`ground-truth-hadith-lookup.hudwahab.workers.dev`, code in `lookup-service/`), which holds the key and its own copy of the answers.
 
 **Exactly what is sent:** the Sunnah.com reference for each hadith citation found, in the form `collection:number`, for example `bukhari:1` or `muslim:809 a`. At most 20 references per request, sent from the extension's background script.
 

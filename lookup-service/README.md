@@ -26,9 +26,9 @@ Needs Node 22.13 or later: the copy is tested on a real SQLite database (Node's 
 
 ## Deploying (needs the owner's go-ahead; not done yet)
 
-You need the Cloudflare account that will run it and the Sunnah.com API key. Before deploying, confirm the per-address limit (10 requests a minute, `RATE_LIMITER` in `wrangler.toml`) against Sunnah.com's reply to the owner's email.
+You need the Cloudflare account that will run it and the Sunnah.com API key. The per-address limit is 10 requests a minute (`RATE_LIMITER` in `wrangler.toml`), deployed as it is by the owner's decision of 6 Dec 2026 without waiting for Sunnah.com's reply; lower it when they reply if they ask.
 
-1. **Check the address.** The extension and the npm package expect `https://hadith-lookup.multimodeai.com` (`LOOKUP_SERVICE_URL` in `extension/background.js`, `DEFAULT_LOOKUP_URL` in `mcp-server/lookup.js`, `routes` in `wrangler.toml`). That needs the `multimodeai.com` zone on this Cloudflare account. If it runs somewhere else (for example a `workers.dev` address), change all three before releasing the extension or the package.
+1. **Check the address.** The extension and the npm package expect `https://ground-truth-hadith-lookup.hudwahab.workers.dev` (`LOOKUP_SERVICE_URL` in `extension/background.js`, `DEFAULT_LOOKUP_URL` in `mcp-server/lookup.js`, `routes` in `wrangler.toml`). That needs the `multimodeai.com` zone on this Cloudflare account. If it runs somewhere else (for example a `workers.dev` address), change all three before releasing the extension or the package.
 2. **Log in:** `npx wrangler@4 login`
 3. **Create the database** and paste the printed id into `wrangler.toml` (`REPLACE_WITH_D1_DATABASE_ID`):
    `npx wrangler@4 d1 create ground-truth-hadith`
@@ -38,7 +38,7 @@ You need the Cloudflare account that will run it and the Sunnah.com API key. Bef
 6. **Deploy:** `npx wrangler@4 deploy` (from this folder). The scheduled fill starts on its own.
 7. **Watch the fill:** `npx wrangler@4 d1 execute HADITH_DB --remote --command "SELECT * FROM fill"` shows each collection's progress; all six have a `completed_at` after about 12 hours.
 8. **Smoke test, a handful of requests:**
-   `curl 'https://hadith-lookup.multimodeai.com/v1/refs?refs=bukhari:1,muslim:809%20a,muslim:5027'`
+   `curl 'https://ground-truth-hadith-lookup.hudwahab.workers.dev/v1/refs?refs=bukhari:1,muslim:809%20a,muslim:5027'`
    should list `bukhari:1` and `muslim:809 a` under `data` and `muslim:5027` under `missing`. Then `node ../mcp-server/cli.js check "Sahih Muslim 5027"` from the repo should say "Sahih Muslim has no hadith numbered 5027 on Sunnah.com".
 
 ## Costs and limits (Cloudflare free plan)
