@@ -44,8 +44,10 @@ CREATE TABLE IF NOT EXISTS fill (
 --                 could not serve and the pass skipped
 --   gaps          JSON list of {book, from, to}: books where this pass skipped
 --                 a hadith, with their hadith number range; done_gaps is the
---                 same for the last complete pass, and a number in one of those
---                 ranges that the copy lacks is answered "unavailable"
+--                 same for the last complete pass, less any book whose skipped
+--                 hadiths have all come back on a retry (fill_retry), and a
+--                 number in one of those ranges that the copy lacks is
+--                 answered "unavailable"
 --   last_status   HTTP status of the last request to Sunnah.com (0 when there
 --                 was no answer); last_error a short reason when it failed
 --                 ("http 403", "timeout", "no data list", ...), last_at when;
@@ -69,4 +71,20 @@ CREATE TABLE IF NOT EXISTS fill_pass (
   last_error TEXT,
   last_at TEXT,
   failures INTEGER NOT NULL DEFAULT 0
+) WITHOUT ROWID;
+
+-- Single-hadith requests skipped by the latest pass (starting a pass deletes
+-- the collection's rows), retried from an hour after that pass completes.
+-- The book and page identify the request without guessing a hadith number
+-- Sunnah.com did not return. A successful retry deletes its row; a retry
+-- answered with HTTP 200 and an error body sets attempted with no check
+-- first (an overloaded Sunnah.com gives the same answer), so it is not asked
+-- for again until the next pass; any other failure leaves the row to be
+-- asked for again on the next run.
+CREATE TABLE IF NOT EXISTS fill_retry (
+  collection TEXT NOT NULL,
+  book TEXT NOT NULL,
+  page INTEGER NOT NULL,
+  attempted INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (collection, book, page)
 ) WITHOUT ROWID;

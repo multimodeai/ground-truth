@@ -24,7 +24,9 @@
 //     hadiths, 100 at a time. A full pass of the six books is about 540
 //     requests (about 9 hours); a collection is fetched again 30 days after
 //     its last complete pass, and hadiths Sunnah.com no longer lists are
-//     dropped at the end of each pass.
+//     dropped at the end of each pass. A hadith a pass skipped is asked for
+//     again from an hour after the pass completes, until Sunnah.com answers
+//     it or answers with an error (which it also does when overloaded).
 //   - Until a collection's first pass is complete, a reference the copy does
 //     not hold yet comes back "unavailable", and the checkers offer an
 //     "Open on Sunnah.com" link.
@@ -41,6 +43,7 @@
 export const MAX_REFS = 20;
 export const COLLECTIONS = new Set(['bukhari', 'muslim', 'abudawud', 'tirmidhi', 'nasai', 'ibnmajah']);
 export const REFRESH_DAYS = 30;
+export const SKIPPED_RETRY_DELAY_MS = 60 * 60000;
 export const PAGE_SIZE = 100; // the largest page Sunnah.com serves; it caps any larger limit at 100
 const REF_RE = /^([a-z]+):(\d{1,5})( [a-z])?$/;
 const DAY = 86400000;
@@ -223,8 +226,11 @@ const NOTE_FAILURE =
 // smaller pages (100, then 10, then 1 hadith), and a single hadith with
 // RETRIES of them, at least WAIT_MS apart, is skipped. A skipped hadith's book
 // is remembered as a gap: a number in that book's range that the copy lacks
-// is answered "unavailable", never "missing". Any other failure (no answer, a
-// timeout, HTTP 429 or 5xx) never counts.
+// is answered "unavailable", never "missing". A pass's skipped hadiths are
+// asked for again after the pass completes (retrySkipped), so a partial
+// outage, which can skip a few real hadiths, costs hours rather than the
+// month to the next pass when it is over by the time of the retry. Any
+// other failure (no answer, a timeout, HTTP 429 or 5xx) never counts.
 const RETRIES = 2;
 const WAIT_MS = 5 * 60000;
 
@@ -243,6 +249,18 @@ function inGap(ref, gaps) {
 function bookEntry(b) {
   const n = v => (Number.isInteger(v) ? v : null);
   return [String(b.bookNumber), n(b.hadithStartNumber), n(b.hadithEndNumber)];
+}
+
+function hadithInserts(db, collection, rows, stamp) {
+  const statements = [];
+  for (let i = 0; i < rows.length; i += ROWS_PER_INSERT) {
+    const chunk = rows.slice(i, i + ROWS_PER_INSERT);
+    statements.push(db.prepare(
+      'INSERT INTO hadith (ref, collection, record, fetched_at) VALUES ' + chunk.map(() => '(?, ?, ?, ?)').join(', ') +
+      ' ON CONFLICT (ref) DO UPDATE SET record = excluded.record, fetched_at = excluded.fetched_at'
+    ).bind(...chunk.flatMap(rec => [refOf(rec), collection, JSON.stringify(trimRecord(rec, stamp)), stamp])));
+  }
+  return statements;
 }
 
 // One scheduled step of filling or refreshing the copy: at most one request
@@ -265,7 +283,13 @@ export async function refreshStep(env, options) {
   for (const collection of COLLECTIONS) {
     const f = fills.get(collection), p = passes.get(collection);
     const going = inPass(f, p);
-    if (!going && f && f.completed_at && now - Date.parse(f.completed_at) < REFRESH_DAYS * DAY) continue;
+    if (!going && f && f.completed_at && now - Date.parse(f.completed_at) < REFRESH_DAYS * DAY) {
+      if (now - Date.parse(f.completed_at) >= SKIPPED_RETRY_DELAY_MS) {
+        const retried = await retrySkipped(db, collection, p, stamp, env, doFetch);
+        if (retried) return retried;
+      }
+      continue;
+    }
     const completedAt = f ? f.completed_at : null;
     const ok = { last_status: 200, last_error: null, last_at: stamp, tries: 0, failures: 0 };
 
@@ -278,13 +302,15 @@ export async function refreshStep(env, options) {
       const books = (going ? JSON.parse(p.books) : []).concat(got.body.data.map(bookEntry));
       const listed = !got.body.next || !got.body.data.length;
       if (listed && !books.length) return failed(db, collection, { kind: 'books', page }, { status: got.status, error: 'no books' }, stamp);
-      await db.batch([
+      const statements = [
         db.prepare(UPSERT_FILL).bind(collection, listed ? 1 : page + 1, startedAt, completedAt),
         savePass(db, collection, {
           started_at: startedAt, books: JSON.stringify(books), books_listed: listed ? 1 : 0, book_index: 0, page_size: null,
           stored: 0, skipped: 0, gaps: '[]', ...ok, last_status: got.status,
         }),
-      ]);
+      ];
+      if (!going) statements.push(db.prepare('DELETE FROM fill_retry WHERE collection = ?').bind(collection));
+      await db.batch(statements);
       return { collection, kind: 'books', page, fetched: true, books: books.length, listed };
     }
 
@@ -306,7 +332,7 @@ export async function refreshStep(env, options) {
     const page = f.next_page, offset = (page - 1) * size;
     const step = { kind: 'hadiths', book, page, size };
     const got = await fetchSunnah(bookHadithsUrl(collection, book, page, size), env, doFetch);
-    let rows = [], bookDone = false, gaps = JSON.parse(p.gaps || '[]'), skipped = p.skipped;
+    let rows = [], bookDone = false, gaps = JSON.parse(p.gaps || '[]'), skipped = p.skipped, retryRow = null;
     if (got.body) {
       rows = got.body.data;
       bookDone = !got.body.next || !rows.length;
@@ -326,6 +352,11 @@ export async function refreshStep(env, options) {
       skipped += 1;
       if (!gaps.some(g => g.book === book)) gaps.push({ book, from: from == null ? 0 : from, to: to == null ? 99999 : to });
       Object.assign(ok, note);
+      // The skipped single hadith is asked for again once this pass has
+      // completed (retrySkipped below); the row keeps the request that failed.
+      retryRow = db.prepare(
+        'INSERT INTO fill_retry (collection, book, page) VALUES (?, ?, ?) ON CONFLICT (collection, book, page) DO NOTHING'
+      ).bind(collection, book, page);
     }
 
     // Where the next request goes: the next page at this size, back up to a
@@ -350,14 +381,8 @@ export async function refreshStep(env, options) {
       return failed(db, collection, step, { status: got.status, error: 'empty pass' }, stamp, { restart: true });
     }
 
-    const statements = [];
-    for (let i = 0; i < rows.length; i += ROWS_PER_INSERT) {
-      const chunk = rows.slice(i, i + ROWS_PER_INSERT);
-      statements.push(db.prepare(
-        'INSERT INTO hadith (ref, collection, record, fetched_at) VALUES ' + chunk.map(() => '(?, ?, ?, ?)').join(', ') +
-        ' ON CONFLICT (ref) DO UPDATE SET record = excluded.record, fetched_at = excluded.fetched_at'
-      ).bind(...chunk.flatMap(rec => [refOf(rec), collection, JSON.stringify(trimRecord(rec, stamp)), stamp])));
-    }
+    const statements = hadithInserts(db, collection, rows, stamp);
+    if (retryRow) statements.push(retryRow);
     statements.push(db.prepare(UPSERT_FILL).bind(collection, nextPage, f.started_at, passDone ? stamp : completedAt));
     statements.push(savePass(db, collection, {
       book_index: bookIndex, page_size: nextSize, stored, skipped, gaps: JSON.stringify(gaps), ...ok,
@@ -378,6 +403,47 @@ export async function refreshStep(env, options) {
       : { collection, ...step, fetched: false, status: got.status, error: got.error, skipped: true, done: passDone };
   }
   return null;
+}
+
+// The follow-up to a completed pass: each hadith it skipped is asked for
+// once more, one request a run, once SKIPPED_RETRY_DELAY_MS has passed since
+// the pass completed. The retry is the same single-hadith request the pass
+// made (the book and the page, at size 1), so the copy never guesses a
+// hadith number Sunnah.com did not return. A retry that is answered stores
+// what comes back and, once nothing else from that book is waiting, forgets
+// the skip's gap, so the book's numbers are answered normally again. A
+// retry answered with HTTP 200 and an error in place of the data is not
+// tried again, with no check first as the pass makes (see RETRIES): an
+// overloaded Sunnah.com gives the same answer, so a partial outage still
+// going on at the retry can leave the hadith skipped until the collection's
+// next pass. Any other failure (no answer, a timeout, HTTP 429 or 5xx)
+// never counts, and the next run asks again. Every row a
+// collection holds belongs to its latest pass: starting a pass deletes them.
+async function retrySkipped(db, collection, p, stamp, env, doFetch) {
+  const [pending] = await db.batch([
+    db.prepare('SELECT book, page FROM fill_retry WHERE collection = ? AND attempted = 0 ORDER BY book, page LIMIT 1').bind(collection),
+  ]);
+  const row = pending.results[0];
+  if (!row) return null;
+  const step = { collection, kind: 'retry', book: row.book, page: row.page, size: 1 };
+  const got = await fetchSunnah(bookHadithsUrl(collection, row.book, row.page, 1), env, doFetch);
+  if (!got.body) {
+    if (got.status === 200) {
+      await db.batch([db.prepare('UPDATE fill_retry SET attempted = 1 WHERE collection = ? AND book = ? AND page = ?').bind(collection, row.book, row.page)]);
+    }
+    return { ...step, fetched: false, status: got.status, error: got.error };
+  }
+  const [left] = await db.batch([
+    db.prepare('SELECT COUNT(*) AS n FROM fill_retry WHERE collection = ? AND book = ? AND page != ?').bind(collection, row.book, row.page),
+  ]);
+  const statements = hadithInserts(db, collection, got.body.data, stamp);
+  statements.push(db.prepare('DELETE FROM fill_retry WHERE collection = ? AND book = ? AND page = ?').bind(collection, row.book, row.page));
+  if (p && !left.results[0].n) {
+    const gaps = JSON.parse(p.done_gaps || '[]').filter(g => g.book !== row.book);
+    statements.push(savePass(db, collection, { done_gaps: JSON.stringify(gaps) }));
+  }
+  await db.batch(statements);
+  return { ...step, fetched: true, rows: got.body.data.length };
 }
 
 async function failed(db, collection, step, got, stamp, { counts = false, restart = false } = {}) {
