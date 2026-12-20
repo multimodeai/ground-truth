@@ -70,3 +70,17 @@ CREATE TABLE IF NOT EXISTS fill_pass (
   last_at TEXT,
   failures INTEGER NOT NULL DEFAULT 0
 ) WITHOUT ROWID;
+
+-- Single-hadith requests skipped by the latest pass, retried once an hour
+-- after that pass completes. The book and page identify the request without
+-- guessing a hadith number Sunnah.com did not return. attempted records the
+-- post-pass retry, not the attempts that led to the skip; a successful retry
+-- deletes its row, a failed one leaves it attempted until the next pass.
+CREATE TABLE IF NOT EXISTS fill_retry (
+  collection TEXT NOT NULL,
+  pass_started_at TEXT NOT NULL,
+  book TEXT NOT NULL,
+  page INTEGER NOT NULL,
+  attempted INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (collection, book, page)
+) WITHOUT ROWID;

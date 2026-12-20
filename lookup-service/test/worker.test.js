@@ -384,6 +384,68 @@ test('a hadith Sunnah.com cannot serve is narrowed down to and skipped; the rest
   assert.deepEqual((await fillStatus(e)).collections.map(c => c.state), Array(6).fill('complete'), 'the fill finishes');
 });
 
+test('a hadith skipped during a partial outage is retried an hour after its pass and then answers from the copy', async () => {
+  const e = env();
+  const broken = ['bukhari:5'];
+  const up = sunnah({ broken });
+  await fillAll(e, up, T0);
+  assert.deepEqual((await handleRefs(['bukhari:5'], e)).unavailable, ['bukhari:5']);
+
+  const completedAt = Date.parse((await status(e, 'bukhari')).completedAt);
+  const retryAt = completedAt + 60 * 60000;
+  const before = up.calls.length;
+  assert.equal(await refreshStep(e, { fetch: up, now: () => retryAt - 1 }), null, 'the retry waits until an hour after the pass');
+  assert.equal(up.calls.length, before);
+
+  broken.length = 0;
+  const retry = await refreshStep(e, { fetch: up, now: () => retryAt });
+  assert.deepEqual([retry.collection, retry.kind, retry.book, retry.page, retry.size, retry.fetched], ['bukhari', 'retry', '1', 5, 1, true]);
+  assert.equal(up.calls.at(-1).request, '/v1/collections/bukhari/books/1/hadiths?limit=1&page=5');
+  assert.deepEqual((await handleRefs(['bukhari:5'], e)).data.map(refOf), ['bukhari:5']);
+  assert.deepEqual((await status(e, 'bukhari')).unavailableRanges, []);
+
+  assert.equal(await refreshStep(e, { fetch: up, now: () => retryAt + 60000 }), null, 'a recovered hadith is not retried again');
+  assert.equal(up.calls.length, before + 1);
+});
+
+test('a hadith whose later retry fails stays skipped and is not retried again until the normal refresh', async () => {
+  const e = env();
+  const up = sunnah({ broken: ['bukhari:5'] });
+  await fillAll(e, up, T0);
+  const completedAt = Date.parse((await status(e, 'bukhari')).completedAt);
+  const retryAt = completedAt + 60 * 60000;
+  const before = up.calls.length;
+
+  const retry = await refreshStep(e, { fetch: up, now: () => retryAt });
+  assert.deepEqual([retry.collection, retry.kind, retry.book, retry.page, retry.size, retry.fetched], ['bukhari', 'retry', '1', 5, 1, false]);
+  assert.deepEqual((await handleRefs(['bukhari:5'], e)).unavailable, ['bukhari:5']);
+  assert.deepEqual((await status(e, 'bukhari')).unavailableRanges, [{ book: '1', from: 1, to: 7 }]);
+
+  assert.equal(await refreshStep(e, { fetch: up, now: () => retryAt + 60000 }), null, 'the failed retry is not tried a second time');
+  assert.equal(up.calls.length, before + 1);
+});
+
+test('hadiths skipped in one book are retried one a run, and the book answers normally again once all of them are back', async () => {
+  const e = env();
+  const broken = ['bukhari:5', 'bukhari:6'];
+  const up = sunnah({ broken });
+  await fillAll(e, up, T0);
+  assert.deepEqual((await handleRefs(['bukhari:5', 'bukhari:6'], e)).unavailable, ['bukhari:5', 'bukhari:6']);
+
+  const retryAt = Date.parse((await status(e, 'bukhari')).completedAt) + 60 * 60000;
+  broken.length = 0;
+  const first = await refreshStep(e, { fetch: up, now: () => retryAt });
+  assert.deepEqual([first.kind, first.book, first.page, first.fetched], ['retry', '1', 5, true], 'the earlier skipped hadith is retried first');
+  assert.deepEqual((await status(e, 'bukhari')).unavailableRanges, [{ book: '1', from: 1, to: 7 }], 'the book stays unavailable while one of them is still waiting');
+  assert.deepEqual((await handleRefs(['bukhari:5', 'bukhari:6'], e)).data.map(refOf), ['bukhari:5']);
+
+  const second = await refreshStep(e, { fetch: up, now: () => retryAt });
+  assert.deepEqual([second.book, second.page, second.fetched], ['1', 6, true]);
+  assert.deepEqual((await status(e, 'bukhari')).unavailableRanges, []);
+  assert.deepEqual((await handleRefs(['bukhari:5', 'bukhari:6'], e)).data.map(refOf), ['bukhari:5', 'bukhari:6']);
+  assert.equal(await refreshStep(e, { fetch: up, now: () => retryAt }), null, 'nothing is left to retry');
+});
+
 test('narrowing works at any page size: with pages of 2 it goes straight to single hadiths and back up', async () => {
   const e = env();
   const up = sunnah({ broken: ['bukhari:5'] });
