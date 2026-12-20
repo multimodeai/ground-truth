@@ -44,8 +44,10 @@ CREATE TABLE IF NOT EXISTS fill (
 --                 could not serve and the pass skipped
 --   gaps          JSON list of {book, from, to}: books where this pass skipped
 --                 a hadith, with their hadith number range; done_gaps is the
---                 same for the last complete pass, and a number in one of those
---                 ranges that the copy lacks is answered "unavailable"
+--                 same for the last complete pass, less any book whose skipped
+--                 hadiths have all come back on a retry (fill_retry), and a
+--                 number in one of those ranges that the copy lacks is
+--                 answered "unavailable"
 --   last_status   HTTP status of the last request to Sunnah.com (0 when there
 --                 was no answer); last_error a short reason when it failed
 --                 ("http 403", "timeout", "no data list", ...), last_at when;
