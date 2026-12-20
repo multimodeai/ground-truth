@@ -44,10 +44,11 @@ for (let i = 0; i < steps; i++) {
   if (step.kind === 'wait') continue;
   log.push(step);
   if (!step.fetched) {
-    // A hadith Sunnah.com cannot serve is narrowed down to and skipped by the
-    // fill itself; any other failure stops the check after a few retries.
+    // A hadith Sunnah.com cannot serve is narrowed down to, skipped and, when
+    // its later retry gets the same error, left skipped by the fill itself;
+    // any other failure stops the check after a few retries.
     console.log('step ' + (i + 1) + ' failed: ' + JSON.stringify(step));
-    failures = step.narrowedTo || step.skipped ? 0 : failures + 1;
+    failures = step.narrowedTo || step.skipped || (step.kind === 'retry' && step.status === 200) ? 0 : failures + 1;
     if (!all || failures >= 5) break;
     await new Promise(r => setTimeout(r, delay));
     continue;
