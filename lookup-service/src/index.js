@@ -25,7 +25,8 @@
 //     requests (about 9 hours); a collection is fetched again 30 days after
 //     its last complete pass, and hadiths Sunnah.com no longer lists are
 //     dropped at the end of each pass. A hadith a pass skipped is asked for
-//     again once, an hour after the pass completes.
+//     again an hour after the pass completes, until Sunnah.com answers it or
+//     the error that counts comes back.
 //   - Until a collection's first pass is complete, a reference the copy does
 //     not hold yet comes back "unavailable", and the checkers offer an
 //     "Open on Sunnah.com" link.
@@ -226,7 +227,7 @@ const NOTE_FAILURE =
 // RETRIES of them, at least WAIT_MS apart, is skipped. A skipped hadith's book
 // is remembered as a gap: a number in that book's range that the copy lacks
 // is answered "unavailable", never "missing". A pass's skipped hadiths are
-// asked for once more after the pass completes (retrySkipped), so a partial
+// asked for again after the pass completes (retrySkipped), so a partial
 // outage, which can skip a few real hadiths, costs hours rather than the
 // month to the next pass. Any other failure (no answer, a
 // timeout, HTTP 429 or 5xx) never counts.
@@ -284,7 +285,7 @@ export async function refreshStep(env, options) {
     const going = inPass(f, p);
     if (!going && f && f.completed_at && now - Date.parse(f.completed_at) < REFRESH_DAYS * DAY) {
       if (now - Date.parse(f.completed_at) >= SKIPPED_RETRY_DELAY_MS) {
-        const retried = await retrySkipped(db, collection, f, p, stamp, env, doFetch);
+        const retried = await retrySkipped(db, collection, p, stamp, env, doFetch);
         if (retried) return retried;
       }
       continue;
@@ -354,9 +355,8 @@ export async function refreshStep(env, options) {
       // The skipped single hadith is asked for again once this pass has
       // completed (retrySkipped below); the row keeps the request that failed.
       retryRow = db.prepare(
-        'INSERT INTO fill_retry (collection, pass_started_at, book, page) VALUES (?, ?, ?, ?)' +
-        ' ON CONFLICT (collection, book, page) DO UPDATE SET pass_started_at = excluded.pass_started_at, attempted = 0'
-      ).bind(collection, f.started_at, book, page);
+        'INSERT INTO fill_retry (collection, book, page) VALUES (?, ?, ?) ON CONFLICT (collection, book, page) DO NOTHING'
+      ).bind(collection, book, page);
     }
 
     // Where the next request goes: the next page at this size, back up to a
@@ -412,18 +412,23 @@ export async function refreshStep(env, options) {
 // hadith number Sunnah.com did not return. A retry that is answered stores
 // what comes back and, once nothing else from that book is waiting, forgets
 // the skip's gap, so the book's numbers are answered normally again. A
-// retry that fails, whatever the reason, is not tried again: the hadith
-// stays skipped until the collection's next pass.
-async function retrySkipped(db, collection, f, p, stamp, env, doFetch) {
+// retry answered with the error that counts (HTTP 200 with an error in place
+// of the data, see RETRIES) is not tried again: the hadith stays skipped
+// until the collection's next pass. Any other failure (no answer, a timeout,
+// HTTP 429 or 5xx) never counts, and the next run asks again. Every row a
+// collection holds belongs to its latest pass: starting a pass deletes them.
+async function retrySkipped(db, collection, p, stamp, env, doFetch) {
   const [pending] = await db.batch([
-    db.prepare('SELECT book, page FROM fill_retry WHERE collection = ? AND pass_started_at = ? AND attempted = 0 ORDER BY book, page LIMIT 1').bind(collection, f.started_at),
+    db.prepare('SELECT book, page FROM fill_retry WHERE collection = ? AND attempted = 0 ORDER BY book, page LIMIT 1').bind(collection),
   ]);
   const row = pending.results[0];
   if (!row) return null;
   const step = { collection, kind: 'retry', book: row.book, page: row.page, size: 1 };
   const got = await fetchSunnah(bookHadithsUrl(collection, row.book, row.page, 1), env, doFetch);
   if (!got.body) {
-    await db.batch([db.prepare('UPDATE fill_retry SET attempted = 1 WHERE collection = ? AND book = ? AND page = ?').bind(collection, row.book, row.page)]);
+    if (got.status === 200) {
+      await db.batch([db.prepare('UPDATE fill_retry SET attempted = 1 WHERE collection = ? AND book = ? AND page = ?').bind(collection, row.book, row.page)]);
+    }
     return { ...step, fetched: false, status: got.status, error: got.error };
   }
   const [left] = await db.batch([
