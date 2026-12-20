@@ -75,9 +75,10 @@ CREATE TABLE IF NOT EXISTS fill_pass (
 -- the collection's rows), retried from an hour after that pass completes.
 -- The book and page identify the request without guessing a hadith number
 -- Sunnah.com did not return. A successful retry deletes its row; a retry
--- answered with the error that counts (HTTP 200 with an error body) sets
--- attempted, so it is not asked for again until the next pass; any other
--- failure leaves the row to be asked for again on the next run.
+-- answered with HTTP 200 and an error body sets attempted with no check
+-- first (an overloaded Sunnah.com gives the same answer), so it is not asked
+-- for again until the next pass; any other failure leaves the row to be
+-- asked for again on the next run.
 CREATE TABLE IF NOT EXISTS fill_retry (
   collection TEXT NOT NULL,
   book TEXT NOT NULL,

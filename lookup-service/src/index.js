@@ -25,8 +25,8 @@
 //     requests (about 9 hours); a collection is fetched again 30 days after
 //     its last complete pass, and hadiths Sunnah.com no longer lists are
 //     dropped at the end of each pass. A hadith a pass skipped is asked for
-//     again an hour after the pass completes, until Sunnah.com answers it or
-//     the error that counts comes back.
+//     again from an hour after the pass completes, until Sunnah.com answers
+//     it or answers with an error (which it also does when overloaded).
 //   - Until a collection's first pass is complete, a reference the copy does
 //     not hold yet comes back "unavailable", and the checkers offer an
 //     "Open on Sunnah.com" link.
@@ -229,8 +229,8 @@ const NOTE_FAILURE =
 // is answered "unavailable", never "missing". A pass's skipped hadiths are
 // asked for again after the pass completes (retrySkipped), so a partial
 // outage, which can skip a few real hadiths, costs hours rather than the
-// month to the next pass. Any other failure (no answer, a
-// timeout, HTTP 429 or 5xx) never counts.
+// month to the next pass when it is over by the time of the retry. Any
+// other failure (no answer, a timeout, HTTP 429 or 5xx) never counts.
 const RETRIES = 2;
 const WAIT_MS = 5 * 60000;
 
@@ -412,10 +412,12 @@ export async function refreshStep(env, options) {
 // hadith number Sunnah.com did not return. A retry that is answered stores
 // what comes back and, once nothing else from that book is waiting, forgets
 // the skip's gap, so the book's numbers are answered normally again. A
-// retry answered with the error that counts (HTTP 200 with an error in place
-// of the data, see RETRIES) is not tried again: the hadith stays skipped
-// until the collection's next pass. Any other failure (no answer, a timeout,
-// HTTP 429 or 5xx) never counts, and the next run asks again. Every row a
+// retry answered with HTTP 200 and an error in place of the data is not
+// tried again, with no check first as the pass makes (see RETRIES): an
+// overloaded Sunnah.com gives the same answer, so a partial outage still
+// going on at the retry can leave the hadith skipped until the collection's
+// next pass. Any other failure (no answer, a timeout, HTTP 429 or 5xx)
+// never counts, and the next run asks again. Every row a
 // collection holds belongs to its latest pass: starting a pass deletes them.
 async function retrySkipped(db, collection, p, stamp, env, doFetch) {
   const [pending] = await db.batch([
