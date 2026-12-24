@@ -1,6 +1,6 @@
 {
   "name": "@hududed/ground-truth-mcp",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Ground Truth's citation checker for AI tools: a command-line checker (ground-truth check) and an MCP server, on the same engine as the browser extension. Checks whether Quran and hadith citations exist and whether quoted words match the source (Tanzil for Quran, Sunnah.com for hadith).",
   "type": "commonjs",
   "main": "server.js",
